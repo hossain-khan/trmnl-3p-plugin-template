@@ -20,8 +20,7 @@ fallthrough = true
 # Then paste the returned IDs below.
 [[kv_namespaces]]
 binding = "PLUGIN_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
-preview_id = "REPLACE_WITH_YOUR_KV_PREVIEW_ID"
+id = "6882741805e544ef8f5f463cd352d952"
 
 [vars]
 # Public plugin metadata shown in your Management UI and /docs Knowledge Base
