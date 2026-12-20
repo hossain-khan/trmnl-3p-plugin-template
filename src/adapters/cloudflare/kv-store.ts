@@ -17,11 +17,13 @@ export class CloudflareKvStore implements PluginStore {
   constructor(private readonly kv: KVNamespace) {}
 
   async saveByToken(installation: PluginInstallation): Promise<void> {
+    const serialized = JSON.stringify(installation);
     const ops: Promise<void>[] = [
-      this.kv.put(`${TOKEN_PREFIX}${installation.accessToken}`, JSON.stringify(installation)),
+      this.kv.put(`${TOKEN_PREFIX}${installation.accessToken}`, serialized),
     ];
     if (installation.userUuid) {
-      ops.push(this.kv.put(`${UUID_PREFIX}${installation.userUuid}`, installation.accessToken));
+      // Store full record under uuid as well to avoid KV stale reads right after install
+      ops.push(this.kv.put(`${UUID_PREFIX}${installation.userUuid}`, serialized));
     }
     await Promise.all(ops);
   }
@@ -31,9 +33,13 @@ export class CloudflareKvStore implements PluginStore {
   }
 
   async getByUuid(userUuid: string): Promise<PluginInstallation | null> {
-    const token = await this.kv.get(`${UUID_PREFIX}${userUuid}`, "text");
-    if (!token) return null;
-    return this.getByToken(token);
+    const raw = await this.kv.get(`${UUID_PREFIX}${userUuid}`, "text");
+    if (!raw) return null;
+    if (raw.startsWith("{")) {
+      return JSON.parse(raw) as PluginInstallation;
+    }
+    // Backward compatibility with pointer-only values
+    return this.getByToken(raw);
   }
 
   async deleteByToken(accessToken: string): Promise<void> {
@@ -50,15 +56,15 @@ export class CloudflareKvStore implements PluginStore {
   }
 
   async deleteByUuid(userUuid: string): Promise<void> {
-    const token = await this.kv.get(`${UUID_PREFIX}${userUuid}`, "text");
+    const existing = await this.getByUuid(userUuid);
     const ops: Promise<void>[] = [
       this.kv.delete(`${UUID_PREFIX}${userUuid}`),
       this.kv.delete(`${CACHE_PREFIX}${userUuid}`),
     ];
-    if (token) {
+    if (existing?.accessToken) {
       ops.push(
-        this.kv.delete(`${TOKEN_PREFIX}${token}`),
-        this.kv.delete(`${CACHE_PREFIX}${token}`),
+        this.kv.delete(`${TOKEN_PREFIX}${existing.accessToken}`),
+        this.kv.delete(`${CACHE_PREFIX}${existing.accessToken}`),
       );
     }
     await Promise.all(ops);

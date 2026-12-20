@@ -28,14 +28,6 @@ function layoutShell(title: string, body: string): string {
       color: #111827;
       background: #f9fafb;
     }
-    @media (prefers-color-scheme: dark) {
-      body { color: #f3f4f6; background: #111827; }
-      .card { background: #1f2937; border-color: #374151; }
-      input[type="text"], textarea, select { background: #111827; color: #f3f4f6; border-color: #4b5563; }
-      .muted { color: #9ca3af; }
-      .btn-secondary { background: #374151; color: #f3f4f6; border-color: #4b5563; }
-      code { background: #374151; }
-    }
     .card {
       background: #ffffff;
       border: 1px solid #e5e7eb;
@@ -54,6 +46,7 @@ function layoutShell(title: string, body: string): string {
       border: 1px solid #d1d5db;
       border-radius: 8px;
       font: inherit;
+      color: #111827;
       background: #ffffff;
     }
     textarea { min-height: 76px; resize: vertical; }
@@ -86,8 +79,20 @@ function layoutShell(title: string, body: string): string {
     }
     .banner-success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
     .banner-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-    code { background: #f3f4f6; padding: 0.12rem 0.35rem; border-radius: 4px; font-size: 0.88em; }
+    code { background: #f3f4f6; color: #111827; padding: 0.12rem 0.35rem; border-radius: 4px; font-size: 0.88em; }
     .meta-footer { margin-top: 1.5rem; font-size: 0.8rem; color: #6b7280; }
+    .meta-footer a { color: inherit; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #f3f4f6; background: #0f172a; }
+      .card { background: #1e293b; border-color: #334155; }
+      input[type="text"], textarea, select { background: #0f172a; color: #f3f4f6; border-color: #475569; }
+      .muted, .hint, .meta-footer { color: #94a3b8; }
+      .btn-primary { background: #f8fafc; color: #0f172a; }
+      .btn-secondary { background: #334155; color: #f3f4f6; border-color: #475569; }
+      .banner-success { background: #064e3b; color: #a7f3d0; border-color: #065f46; }
+      .banner-error { background: #7f1d1d; color: #fecaca; border-color: #991b1b; }
+      code { background: #334155; color: #f3f4f6; }
+    }
   </style>
 </head>
 <body>

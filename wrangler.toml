@@ -5,6 +5,7 @@
 name = "trmnl-3p-plugin-template"
 main = "src/adapters/cloudflare/worker.ts"
 compatibility_date = "2025-12-01"
+keep_vars = true
 observability = { enabled = true }
 
 # Bundle .liquid views as plain text modules (matching vitest.config.ts)
