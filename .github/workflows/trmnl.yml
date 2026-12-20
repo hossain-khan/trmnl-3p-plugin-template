@@ -20,6 +20,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run validate
+      - name: Verify Cloudflare Worker bundle
+        run: npx wrangler deploy --dry-run
 
   visual:
     name: Visual Tests (trmnlp)
