@@ -15,10 +15,9 @@ globs = ["**/*.liquid"]
 fallthrough = true
 
 # Workers KV namespace for storing user installations, tokens, preferences, and cached data.
-# Create yours with:
+# IMPORTANT: When cloning this template, create your OWN KV namespace:
 #   npx wrangler kv namespace create PLUGIN_KV
-#   npx wrangler kv namespace create PLUGIN_KV --preview
-# Then paste the returned IDs below.
+# and replace the `id` below with your returned 32-char Namespace ID.
 [[kv_namespaces]]
 binding = "PLUGIN_KV"
 id = "6882741805e544ef8f5f463cd352d952"
@@ -30,6 +29,8 @@ PLUGIN_DESCRIPTION = "Third-party TRMNL metrics plugin"
 TRMNL_BASE_URL = "https://trmnl.com"
 # Set to "true" ONLY in local dev (.dev.vars) to allow unauthenticated `trmnlp serve` previews
 ALLOW_DEV_PREVIEW = "false"
+# Show the collapsible TRMNL 3P Debug Inspector on /settings (set to "false" before public launch)
+SHOW_DEBUG_INSPECTOR = "true"
 
 # Secrets (set with `npx wrangler secret put <NAME>`, never commit values here):
 # - TRMNL_CLIENT_ID     : Client ID from https://trmnl.com/plugins/my (used as JWT `aud`)

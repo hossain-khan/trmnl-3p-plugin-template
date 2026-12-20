@@ -87,19 +87,27 @@ export interface TrmnlMarkupMetadata {
     utc_offset?: string | number;
   };
   device?: {
+    id?: string | number;
     friendly_id?: string;
     model?: string;
+    bit_depth?: string | number;
+    firmware_version?: string;
     percent_charged?: string | number;
     wifi_strength?: string | number;
     height?: string | number;
     width?: string | number;
     orientation?: string;
+    refresh_interval_seconds?: string | number;
+    sleep_mode_enabled?: string | boolean;
+    sleep_start_time?: string | number;
+    sleep_end_time?: string | number;
   };
   system?: {
     timestamp_utc?: string | number;
   };
   plugin_settings?: {
     instance_name?: string;
+    refresh_interval_minutes?: string | number;
   };
 }
 
@@ -142,4 +150,6 @@ export interface AppConfig {
   sessionSecret: string;
   allowDevPreview: boolean;
   devAccessToken?: string;
+  /** Show collapsible TRMNL 3P Debug Inspector on /settings (disable before production launch) */
+  showDebugInspector: boolean;
 }

@@ -13,7 +13,7 @@
 | `minimal` | Minimal / ultra-short values | 32 | 0 | 32 | PASS |
 | `long_text` | Very long text & unbreakable words | 32 | 0 | 32 | PASS |
 | `dense` | Dense / high-volume data | 32 | 0 | 32 | PASS |
-| `toggled` | Alternate formats & custom field toggles | 32 | 0 | 32 | PASS |
+| `toggled` | 3P preferences (greeting + details hidden) | 32 | 0 | 32 | PASS |
 | `dark_mode` | Dark mode (inverted palette) | 32 | 0 | 32 | PASS |
 
 ## Failures
@@ -222,7 +222,7 @@ No layout or text-clipping failures detected across any scenario, device, orient
 |---|---|---|---|
 | ![dense frame portrait full](images/dense-frame-portrait-full.png)<br>PASS (1440×2560) | ![dense frame portrait half_horizontal](images/dense-frame-portrait-half_horizontal.png)<br>PASS (1440×2560) | ![dense frame portrait half_vertical](images/dense-frame-portrait-half_vertical.png)<br>PASS (1440×2560) | ![dense frame portrait quadrant](images/dense-frame-portrait-quadrant.png)<br>PASS (1440×2560) |
 
-### `toggled` — Alternate formats & custom field toggles
+### `toggled` — 3P preferences (greeting + details hidden)
 
 #### TRMNL OG (`og_png`) — Landscape (800×480)
 

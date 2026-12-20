@@ -15,6 +15,7 @@ A production-ready starter template for building **TRMNL Third Party (OAuth2) Pl
   - `GET /docs` — Hosted Knowledge Base / Setup Guide (required by TRMNL's Plugin Creation form)
 - **3P-Unique Demo Features**:
   - Hosted per-user **Preferences UI** (custom title, personal focus/status note, metric unit suffix, details toggle, optional first-name greeting, and server-side cache TTL)
+  - Collapsible **TRMNL 3P Flow & Live Data Inspector** on `/settings` showing Workers KV keys, PII-minimized profile data, live `merge_variables`, and the exact sanitized `POST /markup` headers + `trmnl[...]` payload from the last refresh (toggle off with `SHOW_DEBUG_INSPECTOR = "false"` before public launch)
   - Server-side **Workers KV caching** to stay fast under TRMNL's 10-second timeout and keep upstream API costs low
 - **Platform-Agnostic Core**: All TRMNL protocol logic lives in `src/core/` behind a `PluginStore` interface, so adding a Vercel / Upstash Redis or Node adapter is a thin wrapper.
 - **TRMNL Framework 3.4 Views & Visual QA**: Reuses the 4 responsive Liquid views (`src/views/`), `scripts/check-markup.ts`, `trmnlp` native `third_party:` preview & headless Firefox testing, and the persistent `docs/layout-audit/` workflow.
@@ -58,26 +59,33 @@ npm run layout:audit    # Validates docs/layout-audit/layout-render-assessments.
 
 ## Deploy to Cloudflare Workers
 
-1. Create your KV namespaces and paste their IDs into [`wrangler.toml`](wrangler.toml):
+### Option A: Cloudflare Git Auto-Deploy (Recommended — No GitHub Secrets Needed)
+
+1. In the Cloudflare Dashboard (*Storage & Databases → KV*), create a KV namespace (e.g. `PLUGIN_KV`), copy its 32-char **Namespace ID**, and replace `id` in [`wrangler.toml`](wrangler.toml).
+2. In *Workers & Pages → Create → Workers → Connect to Git*, select your repository:
+   - **Build command:** `npm run build` (runs `tsc --noEmit`)
+   - **Deploy command:** `npx wrangler deploy`
+3. Deploy and verify `https://<your-worker-domain>/health` returns `{"ok":true}`.
+4. Print your 6 registration URLs and paste them into [https://trmnl.com/plugins/my/new](https://trmnl.com/plugins/my/new) (requires TRMNL Developer Edition):
    ```bash
-   npx wrangler kv namespace create PLUGIN_KV
-   npx wrangler kv namespace create PLUGIN_KV --preview
+   npm run register:print -- https://<your-worker-domain>
    ```
-2. Deploy the Worker:
-   ```bash
-   npm run deploy
-   ```
-3. Print your exact registration URLs and paste them into [https://trmnl.com/plugins/my/new](https://trmnl.com/plugins/my/new) (requires TRMNL Developer Edition):
-   ```bash
-   npm run register:print -- https://your-worker.your-subdomain.workers.dev
-   ```
-4. Save your secrets in Cloudflare Workers:
-   ```bash
-   npx wrangler secret put TRMNL_CLIENT_ID
-   npx wrangler secret put TRMNL_CLIENT_SECRET
-   npx wrangler secret put SESSION_SECRET   # e.g. output of `openssl rand -hex 32`
-   ```
-5. Click **Install** on your plugin card at [https://trmnl.com/plugins/my](https://trmnl.com/plugins/my) to test the full end-to-end flow on your own TRMNL account.
+5. Copy **Client ID** & **Client Secret** from [https://trmnl.com/plugins/my](https://trmnl.com/plugins/my). In Cloudflare Dashboard, open your Worker's **Settings → Runtime variables and secrets** *(Production — **not** Build variables!)* and add 3 **Secret** entries:
+   - `TRMNL_CLIENT_ID`
+   - `TRMNL_CLIENT_SECRET`
+   - `SESSION_SECRET` (any random 32+ char string, e.g. `openssl rand -hex 32`)
+6. Click **Install** on your plugin card at [https://trmnl.com/plugins/my](https://trmnl.com/plugins/my) to test the full flow end to end. Before publishing publicly, set `SHOW_DEBUG_INSPECTOR = "false"` in [`wrangler.toml`](wrangler.toml).
+
+### Option B: CLI Deploy (`wrangler`)
+
+```bash
+npx wrangler kv namespace create PLUGIN_KV
+# Paste the returned ID into wrangler.toml, then:
+npm run deploy
+npx wrangler secret put TRMNL_CLIENT_ID
+npx wrangler secret put TRMNL_CLIENT_SECRET
+npx wrangler secret put SESSION_SECRET
+```
 
 See [`docs/GOING_LIVE.md`](docs/GOING_LIVE.md) for the complete publishing checklist and review email template, and [`GETTING_STARTED.md`](GETTING_STARTED.md) for customizing data sources, preferences, and adapters.
 

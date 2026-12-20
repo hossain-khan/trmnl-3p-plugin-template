@@ -364,32 +364,36 @@ export function createApp(deps: AppDependencies): Hono {
       );
     }
 
-    const now = nowMs();
-    const lookupKey = installation.userUuid ?? installation.accessToken;
-    const [cachedData, lastMarkup] = await Promise.all([
-      store.getCachedData(lookupKey),
-      store.getLastMarkup(lookupKey),
-    ]);
-    const previewSnapshot = cachedData?.snapshot ?? (await fetcher(installation));
-    const previewMarkup = buildMarkupResponse({
-      pluginName: config.pluginName,
-      installation,
-      snapshot: previewSnapshot,
-      metadata: lastMarkup?.trmnl,
-      nowMs: now,
-    });
+    let debug;
+    if (config.showDebugInspector) {
+      const now = nowMs();
+      const lookupKey = installation.userUuid ?? installation.accessToken;
+      const [cachedData, lastMarkup] = await Promise.all([
+        store.getCachedData(lookupKey),
+        store.getLastMarkup(lookupKey),
+      ]);
+      const previewSnapshot = cachedData?.snapshot ?? (await fetcher(installation));
+      const previewMarkup = buildMarkupResponse({
+        pluginName: config.pluginName,
+        installation,
+        snapshot: previewSnapshot,
+        metadata: lastMarkup?.trmnl,
+        nowMs: now,
+      });
+      debug = {
+        origin: new URL(c.req.url).origin,
+        cachedData,
+        lastMarkup,
+        mergeVariablesPreview: previewMarkup.merge_variables,
+      };
+    }
 
     return c.html(
       renderSettingsPage({
         pluginName: config.pluginName,
         trmnlBaseUrl: config.trmnlBaseUrl,
         installation,
-        debug: {
-          origin: new URL(c.req.url).origin,
-          cachedData,
-          lastMarkup,
-          mergeVariablesPreview: previewMarkup.merge_variables,
-        },
+        debug,
       }),
     );
   });
@@ -460,18 +464,27 @@ export function createApp(deps: AppDependencies): Hono {
       return c.redirect(returnUrl, 302);
     }
 
-    const lookupKey = updated.userUuid ?? updated.accessToken;
-    const [previewSnapshot, lastMarkup] = await Promise.all([
-      fetcher(updated),
-      store.getLastMarkup(lookupKey),
-    ]);
-    const previewMarkup = buildMarkupResponse({
-      pluginName: config.pluginName,
-      installation: updated,
-      snapshot: previewSnapshot,
-      metadata: lastMarkup?.trmnl,
-      nowMs: nowMs(),
-    });
+    let debug;
+    if (config.showDebugInspector) {
+      const lookupKey = updated.userUuid ?? updated.accessToken;
+      const [previewSnapshot, lastMarkup] = await Promise.all([
+        fetcher(updated),
+        store.getLastMarkup(lookupKey),
+      ]);
+      const previewMarkup = buildMarkupResponse({
+        pluginName: config.pluginName,
+        installation: updated,
+        snapshot: previewSnapshot,
+        metadata: lastMarkup?.trmnl,
+        nowMs: nowMs(),
+      });
+      debug = {
+        origin: new URL(c.req.url).origin,
+        cachedData: null,
+        lastMarkup,
+        mergeVariablesPreview: previewMarkup.merge_variables,
+      };
+    }
 
     return c.html(
       renderSettingsPage({
@@ -479,12 +492,7 @@ export function createApp(deps: AppDependencies): Hono {
         trmnlBaseUrl: config.trmnlBaseUrl,
         installation: updated,
         saved: true,
-        debug: {
-          origin: new URL(c.req.url).origin,
-          cachedData: null,
-          lastMarkup,
-          mergeVariablesPreview: previewMarkup.merge_variables,
-        },
+        debug,
       }),
     );
   });

@@ -18,11 +18,15 @@
     "template",
     "liquid"
   ],
-  "author": "Your Name",
+  "author": "Hossain Khan",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-username/your-3p-plugin-name.git"
+    "url": "https://github.com/hossain-khan/trmnl-3p-plugin-template.git"
+  },
+  "homepage": "https://github.com/hossain-khan/trmnl-3p-plugin-template",
+  "bugs": {
+    "url": "https://github.com/hossain-khan/trmnl-3p-plugin-template/issues"
   },
   "scripts": {
     "dev": "wrangler dev --port 8787",
@@ -39,7 +43,7 @@
     "preview:color": "./bin/trmnlp build --png --palette color-4bwry",
     "preview:frame": "./bin/trmnlp build --png --width 2560 --height 1440 --palette color-6a",
     "test:visual": "./bin/trmnlp test --report report",
-    "layout:report": "node scripts/generate-layout-tests-md.js",
+    "layout:report": "node scripts/generate-layout-tests-md.cjs",
     "layout:sheets": "python3 scripts/generate-contact-sheets.py",
     "layout:audit": "python3 scripts/generate-layout-audit-report.py",
     "validate": "npm run typecheck && npm run check:markup && npm run test:server"

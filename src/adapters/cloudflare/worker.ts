@@ -12,6 +12,7 @@ export interface CloudflareEnv {
   SESSION_SECRET?: string;
   ALLOW_DEV_PREVIEW?: string;
   DEV_ACCESS_TOKEN?: string;
+  SHOW_DEBUG_INSPECTOR?: string;
 }
 
 function buildConfig(env: CloudflareEnv): AppConfig {
@@ -23,6 +24,7 @@ function buildConfig(env: CloudflareEnv): AppConfig {
     sessionSecret: env.SESSION_SECRET || "",
     allowDevPreview: env.ALLOW_DEV_PREVIEW === "true",
     devAccessToken: env.DEV_ACCESS_TOKEN,
+    showDebugInspector: env.SHOW_DEBUG_INSPECTOR !== "false",
   };
 }
 

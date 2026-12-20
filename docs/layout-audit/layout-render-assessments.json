@@ -1,23 +1,23 @@
 {
   "schema_version": 1,
-  "title": "Devel TRMNL — Layout Render Audit",
-  "subtitle": "6 variations × 4 devices × 2 orientations × 4 views = 192 renderings",
-  "updated_at": "2026-12-17",
-  "audited_commit": "a6937be",
+  "title": "Devel TRMNL 3P \u2014 Layout Render Audit",
+  "subtitle": "6 variations \u00d7 4 devices \u00d7 2 orientations \u00d7 4 views = 192 renderings",
+  "updated_at": "2026-12-20",
+  "audited_commit": "01d72a5",
   "source_gallery": "tests/LAYOUT_TESTS.md / tests/images/",
   "status_legend": {
     "pass": {
-      "icon": "✅",
+      "icon": "\u2705",
       "label": "Pass",
       "description": "Clean visual hierarchy, legible typography, accurate alignment, and balanced whitespace with no unintended truncation or missing toggles."
     },
     "warning": {
-      "icon": "⚠️",
+      "icon": "\u26a0\ufe0f",
       "label": "Warning",
       "description": "Functional and free of hard overflow/clipping, but exhibits visible polish issues such as under-scaling on Frame, alignment drift, premature clamping, or ignored toggles."
     },
     "broken": {
-      "icon": "❌",
+      "icon": "\u274c",
       "label": "Broken",
       "description": "Unusable rendering caused by clipped glyphs, overlapping text, horizontal/vertical overflow, missing required content, or blank output."
     }
@@ -25,37 +25,37 @@
   "devices": {
     "og_png": {
       "label": "TRMNL OG (Monochrome)",
-      "dimensions": "800×480 / 480×800 · 1-bit/2-bit gray"
+      "dimensions": "800\u00d7480 / 480\u00d7800 \u00b7 1-bit/2-bit gray"
     },
     "og_bwry": {
       "label": "TRMNL OG Color (BWRY)",
-      "dimensions": "800×480 / 480×800 · color-4bwry"
+      "dimensions": "800\u00d7480 / 480\u00d7800 \u00b7 color-4bwry"
     },
     "v2": {
       "label": "TRMNL X",
-      "dimensions": "1872×1404 / 1404×1872 · 4-bit gray (lg)"
+      "dimensions": "1872\u00d71404 / 1404\u00d71872 \u00b7 4-bit gray (lg)"
     },
     "frame": {
       "label": "TRMNL Frame",
-      "dimensions": "2560×1440 / 1440×2560 · color-6a (md + frame)"
+      "dimensions": "2560\u00d71440 / 1440\u00d72560 \u00b7 color-6a (md + frame)"
     }
   },
   "views": {
     "full": {
       "label": "Full",
-      "dimensions": "Full screen (100% × 100%)"
+      "dimensions": "Full screen (100% \u00d7 100%)"
     },
     "half_horizontal": {
       "label": "Half Horizontal",
-      "dimensions": "Top/Bottom 1Tx1B (100% × 50%)"
+      "dimensions": "Top/Bottom 1Tx1B (100% \u00d7 50%)"
     },
     "half_vertical": {
       "label": "Half Vertical",
-      "dimensions": "Left/Right 1Lx1R (50% × 100%)"
+      "dimensions": "Left/Right 1Lx1R (50% \u00d7 100%)"
     },
     "quadrant": {
       "label": "Quadrant",
-      "dimensions": "Quarter 2×2 tile (50% × 50%)"
+      "dimensions": "Quarter 2\u00d72 tile (50% \u00d7 50%)"
     }
   },
   "variations": {
@@ -76,7 +76,7 @@
       "description": "Large formatted numbers ('999,999', '12,345', '99.98%', '450 ms') with Highcharts column chart and 3 secondary metrics."
     },
     "toggled": {
-      "label": "Alternate formats & custom field toggles",
+      "label": "3P preferences (greeting + details hidden)",
       "description": "Error state ('0%', 'Offline') with show_details='false' and blank custom_title falling back to instance name."
     },
     "dark_mode": {
@@ -458,7 +458,7 @@
       "image": "tests/images/minimal-og_png-landscape-half_horizontal.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1–M3."
+      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1\u2013M3."
     },
     {
       "id": "minimal-og_png-landscape-half_vertical",
@@ -469,7 +469,7 @@
       "image": "tests/images/minimal-og_png-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1', 'Up' badge, and M1–M3 render cleanly with short '1m' timestamp."
+      "assessment": "Hero '1', 'Up' badge, and M1\u2013M3 render cleanly with short '1m' timestamp."
     },
     {
       "id": "minimal-og_png-landscape-quadrant",
@@ -502,7 +502,7 @@
       "image": "tests/images/minimal-og_png-portrait-half_horizontal.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1–M3."
+      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1\u2013M3."
     },
     {
       "id": "minimal-og_png-portrait-half_vertical",
@@ -513,7 +513,7 @@
       "image": "tests/images/minimal-og_png-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1', 'Up' badge, and M1–M3 render cleanly with short '1m' timestamp."
+      "assessment": "Hero '1', 'Up' badge, and M1\u2013M3 render cleanly with short '1m' timestamp."
     },
     {
       "id": "minimal-og_png-portrait-quadrant",
@@ -546,7 +546,7 @@
       "image": "tests/images/minimal-og_bwry-landscape-half_horizontal.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1–M3."
+      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1\u2013M3."
     },
     {
       "id": "minimal-og_bwry-landscape-half_vertical",
@@ -557,7 +557,7 @@
       "image": "tests/images/minimal-og_bwry-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1', 'Up' badge, and M1–M3 render cleanly with short '1m' timestamp."
+      "assessment": "Hero '1', 'Up' badge, and M1\u2013M3 render cleanly with short '1m' timestamp."
     },
     {
       "id": "minimal-og_bwry-landscape-quadrant",
@@ -590,7 +590,7 @@
       "image": "tests/images/minimal-og_bwry-portrait-half_horizontal.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1–M3."
+      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1\u2013M3."
     },
     {
       "id": "minimal-og_bwry-portrait-half_vertical",
@@ -601,7 +601,7 @@
       "image": "tests/images/minimal-og_bwry-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1', 'Up' badge, and M1–M3 render cleanly with short '1m' timestamp."
+      "assessment": "Hero '1', 'Up' badge, and M1\u2013M3 render cleanly with short '1m' timestamp."
     },
     {
       "id": "minimal-og_bwry-portrait-quadrant",
@@ -634,7 +634,7 @@
       "image": "tests/images/minimal-v2-landscape-half_horizontal.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1–M3."
+      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1\u2013M3."
     },
     {
       "id": "minimal-v2-landscape-half_vertical",
@@ -645,7 +645,7 @@
       "image": "tests/images/minimal-v2-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1', 'Up' badge, and M1–M3 render cleanly with short '1m' timestamp."
+      "assessment": "Hero '1', 'Up' badge, and M1\u2013M3 render cleanly with short '1m' timestamp."
     },
     {
       "id": "minimal-v2-landscape-quadrant",
@@ -678,7 +678,7 @@
       "image": "tests/images/minimal-v2-portrait-half_horizontal.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1–M3."
+      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1\u2013M3."
     },
     {
       "id": "minimal-v2-portrait-half_vertical",
@@ -689,7 +689,7 @@
       "image": "tests/images/minimal-v2-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1', 'Up' badge, and M1–M3 render cleanly with short '1m' timestamp."
+      "assessment": "Hero '1', 'Up' badge, and M1\u2013M3 render cleanly with short '1m' timestamp."
     },
     {
       "id": "minimal-v2-portrait-quadrant",
@@ -722,7 +722,7 @@
       "image": "tests/images/minimal-frame-landscape-half_horizontal.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1–M3 on Frame."
+      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1\u2013M3 on Frame."
     },
     {
       "id": "minimal-frame-landscape-half_vertical",
@@ -733,7 +733,7 @@
       "image": "tests/images/minimal-frame-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1', 'Up' badge, and M1–M3 render cleanly with short '1m' timestamp on Frame."
+      "assessment": "Hero '1', 'Up' badge, and M1\u2013M3 render cleanly with short '1m' timestamp on Frame."
     },
     {
       "id": "minimal-frame-landscape-quadrant",
@@ -766,7 +766,7 @@
       "image": "tests/images/minimal-frame-portrait-half_horizontal.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1–M3 on Frame."
+      "assessment": "Hero '1' and 'OK' align cleanly on the left alongside M1\u2013M3 on Frame."
     },
     {
       "id": "minimal-frame-portrait-half_vertical",
@@ -777,7 +777,7 @@
       "image": "tests/images/minimal-frame-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '1', 'Up' badge, and M1–M3 render cleanly with short '1m' timestamp on Frame."
+      "assessment": "Hero '1', 'Up' badge, and M1\u2013M3 render cleanly with short '1m' timestamp on Frame."
     },
     {
       "id": "minimal-frame-portrait-quadrant",
@@ -821,7 +821,7 @@
       "image": "tests/images/long_text-og_png-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1–M3 fit cleanly without truncation."
+      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1\u2013M3 fit cleanly without truncation."
     },
     {
       "id": "long_text-og_png-landscape-quadrant",
@@ -865,7 +865,7 @@
       "image": "tests/images/long_text-og_png-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1–M3 fit cleanly without truncation."
+      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1\u2013M3 fit cleanly without truncation."
     },
     {
       "id": "long_text-og_png-portrait-quadrant",
@@ -909,7 +909,7 @@
       "image": "tests/images/long_text-og_bwry-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1–M3 fit cleanly without truncation."
+      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1\u2013M3 fit cleanly without truncation."
     },
     {
       "id": "long_text-og_bwry-landscape-quadrant",
@@ -953,7 +953,7 @@
       "image": "tests/images/long_text-og_bwry-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1–M3 fit cleanly without truncation."
+      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1\u2013M3 fit cleanly without truncation."
     },
     {
       "id": "long_text-og_bwry-portrait-quadrant",
@@ -997,7 +997,7 @@
       "image": "tests/images/long_text-v2-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1–M3 fit cleanly without truncation."
+      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1\u2013M3 fit cleanly without truncation."
     },
     {
       "id": "long_text-v2-landscape-quadrant",
@@ -1041,7 +1041,7 @@
       "image": "tests/images/long_text-v2-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1–M3 fit cleanly without truncation."
+      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1\u2013M3 fit cleanly without truncation."
     },
     {
       "id": "long_text-v2-portrait-quadrant",
@@ -1085,7 +1085,7 @@
       "image": "tests/images/long_text-frame-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1–M3 fit cleanly without truncation on Frame."
+      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1\u2013M3 fit cleanly without truncation on Frame."
     },
     {
       "id": "long_text-frame-landscape-quadrant",
@@ -1129,7 +1129,7 @@
       "image": "tests/images/long_text-frame-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1–M3 fit cleanly without truncation on Frame."
+      "assessment": "Degraded badge, 'Synchronization', full title, 4-line description, and M1\u2013M3 fit cleanly without truncation on Frame."
     },
     {
       "id": "long_text-frame-portrait-quadrant",
@@ -1173,7 +1173,7 @@
       "image": "tests/images/dense-og_png-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '999,999', badge, full description, and dense M1–M3 metrics fit cleanly without truncation."
+      "assessment": "Hero '999,999', badge, full description, and dense M1\u2013M3 metrics fit cleanly without truncation."
     },
     {
       "id": "dense-og_png-landscape-quadrant",
@@ -1217,7 +1217,7 @@
       "image": "tests/images/dense-og_png-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '999,999', badge, full description, and dense M1–M3 metrics fit cleanly without truncation."
+      "assessment": "Hero '999,999', badge, full description, and dense M1\u2013M3 metrics fit cleanly without truncation."
     },
     {
       "id": "dense-og_png-portrait-quadrant",
@@ -1261,7 +1261,7 @@
       "image": "tests/images/dense-og_bwry-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '999,999', badge, full description, and dense M1–M3 metrics fit cleanly without truncation."
+      "assessment": "Hero '999,999', badge, full description, and dense M1\u2013M3 metrics fit cleanly without truncation."
     },
     {
       "id": "dense-og_bwry-landscape-quadrant",
@@ -1305,7 +1305,7 @@
       "image": "tests/images/dense-og_bwry-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '999,999', badge, full description, and dense M1–M3 metrics fit cleanly without truncation."
+      "assessment": "Hero '999,999', badge, full description, and dense M1\u2013M3 metrics fit cleanly without truncation."
     },
     {
       "id": "dense-og_bwry-portrait-quadrant",
@@ -1349,7 +1349,7 @@
       "image": "tests/images/dense-v2-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '999,999', badge, full description, and dense M1–M3 metrics fit cleanly without truncation."
+      "assessment": "Hero '999,999', badge, full description, and dense M1\u2013M3 metrics fit cleanly without truncation."
     },
     {
       "id": "dense-v2-landscape-quadrant",
@@ -1393,7 +1393,7 @@
       "image": "tests/images/dense-v2-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '999,999', badge, full description, and dense M1–M3 metrics fit cleanly without truncation."
+      "assessment": "Hero '999,999', badge, full description, and dense M1\u2013M3 metrics fit cleanly without truncation."
     },
     {
       "id": "dense-v2-portrait-quadrant",
@@ -1437,7 +1437,7 @@
       "image": "tests/images/dense-frame-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '999,999', badge, full description, and dense M1–M3 metrics fit cleanly without truncation on Frame."
+      "assessment": "Hero '999,999', badge, full description, and dense M1\u2013M3 metrics fit cleanly without truncation on Frame."
     },
     {
       "id": "dense-frame-landscape-quadrant",
@@ -1481,7 +1481,7 @@
       "image": "tests/images/dense-frame-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Hero '999,999', badge, full description, and dense M1–M3 metrics fit cleanly without truncation on Frame."
+      "assessment": "Hero '999,999', badge, full description, and dense M1\u2013M3 metrics fit cleanly without truncation on Frame."
     },
     {
       "id": "dense-frame-portrait-quadrant",
@@ -1877,7 +1877,7 @@
       "image": "tests/images/dark_mode-og_png-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Dark-mode badge, hero '42', description, and M1–M3 metrics maintain crisp white-on-black contrast on OG (1-bit)."
+      "assessment": "Dark-mode badge, hero '42', description, and M1\u2013M3 metrics maintain crisp white-on-black contrast on OG (1-bit)."
     },
     {
       "id": "dark_mode-og_png-landscape-quadrant",
@@ -1921,7 +1921,7 @@
       "image": "tests/images/dark_mode-og_png-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Dark-mode badge, hero '42', description, and M1–M3 metrics maintain crisp white-on-black contrast on OG (1-bit)."
+      "assessment": "Dark-mode badge, hero '42', description, and M1\u2013M3 metrics maintain crisp white-on-black contrast on OG (1-bit)."
     },
     {
       "id": "dark_mode-og_png-portrait-quadrant",
@@ -1965,7 +1965,7 @@
       "image": "tests/images/dark_mode-og_bwry-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Dark-mode badge, hero '42', description, and M1–M3 metrics maintain crisp white-on-black contrast on OG Color (BWRY)."
+      "assessment": "Dark-mode badge, hero '42', description, and M1\u2013M3 metrics maintain crisp white-on-black contrast on OG Color (BWRY)."
     },
     {
       "id": "dark_mode-og_bwry-landscape-quadrant",
@@ -2009,7 +2009,7 @@
       "image": "tests/images/dark_mode-og_bwry-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Dark-mode badge, hero '42', description, and M1–M3 metrics maintain crisp white-on-black contrast on OG Color (BWRY)."
+      "assessment": "Dark-mode badge, hero '42', description, and M1\u2013M3 metrics maintain crisp white-on-black contrast on OG Color (BWRY)."
     },
     {
       "id": "dark_mode-og_bwry-portrait-quadrant",
@@ -2053,7 +2053,7 @@
       "image": "tests/images/dark_mode-v2-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Dark-mode badge, hero '42', description, and M1–M3 metrics maintain crisp white-on-black contrast on TRMNL X."
+      "assessment": "Dark-mode badge, hero '42', description, and M1\u2013M3 metrics maintain crisp white-on-black contrast on TRMNL X."
     },
     {
       "id": "dark_mode-v2-landscape-quadrant",
@@ -2097,7 +2097,7 @@
       "image": "tests/images/dark_mode-v2-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Dark-mode badge, hero '42', description, and M1–M3 metrics maintain crisp white-on-black contrast on TRMNL X."
+      "assessment": "Dark-mode badge, hero '42', description, and M1\u2013M3 metrics maintain crisp white-on-black contrast on TRMNL X."
     },
     {
       "id": "dark_mode-v2-portrait-quadrant",
@@ -2141,7 +2141,7 @@
       "image": "tests/images/dark_mode-frame-landscape-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Dark-mode badge, hero '42', description, and M1–M3 metrics maintain crisp white-on-black contrast on Frame."
+      "assessment": "Dark-mode badge, hero '42', description, and M1\u2013M3 metrics maintain crisp white-on-black contrast on Frame."
     },
     {
       "id": "dark_mode-frame-landscape-quadrant",
@@ -2185,7 +2185,7 @@
       "image": "tests/images/dark_mode-frame-portrait-half_vertical.png",
       "status": "pass",
       "issue_ids": [],
-      "assessment": "Dark-mode badge, hero '42', description, and M1–M3 metrics maintain crisp white-on-black contrast on Frame."
+      "assessment": "Dark-mode badge, hero '42', description, and M1\u2013M3 metrics maintain crisp white-on-black contrast on Frame."
     },
     {
       "id": "dark_mode-frame-portrait-quadrant",

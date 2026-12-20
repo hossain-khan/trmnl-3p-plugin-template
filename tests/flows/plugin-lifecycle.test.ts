@@ -11,6 +11,7 @@ const TEST_CONFIG: AppConfig = {
   clientId: "client_test_123",
   sessionSecret: "super-secret-session-key-at-least-32-chars",
   allowDevPreview: false,
+  showDebugInspector: true,
 };
 
 async function createTestKeys() {
