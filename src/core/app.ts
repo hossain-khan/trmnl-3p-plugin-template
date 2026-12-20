@@ -314,11 +314,26 @@ export function createApp(deps: AppDependencies): Hono {
       );
     }
 
+    const now = nowMs();
+    const cachedData = await store.getCachedData(installation.userUuid ?? installation.accessToken);
+    const previewSnapshot = cachedData?.snapshot ?? (await fetcher(installation));
+    const previewMarkup = buildMarkupResponse({
+      pluginName: config.pluginName,
+      installation,
+      snapshot: previewSnapshot,
+      nowMs: now,
+    });
+
     return c.html(
       renderSettingsPage({
         pluginName: config.pluginName,
         trmnlBaseUrl: config.trmnlBaseUrl,
         installation,
+        debug: {
+          origin: new URL(c.req.url).origin,
+          cachedData,
+          mergeVariablesPreview: previewMarkup.merge_variables,
+        },
       }),
     );
   });
@@ -389,12 +404,25 @@ export function createApp(deps: AppDependencies): Hono {
       return c.redirect(returnUrl, 302);
     }
 
+    const previewSnapshot = await fetcher(updated);
+    const previewMarkup = buildMarkupResponse({
+      pluginName: config.pluginName,
+      installation: updated,
+      snapshot: previewSnapshot,
+      nowMs: nowMs(),
+    });
+
     return c.html(
       renderSettingsPage({
         pluginName: config.pluginName,
         trmnlBaseUrl: config.trmnlBaseUrl,
         installation: updated,
         saved: true,
+        debug: {
+          origin: new URL(c.req.url).origin,
+          cachedData: null,
+          mergeVariablesPreview: previewMarkup.merge_variables,
+        },
       }),
     );
   });

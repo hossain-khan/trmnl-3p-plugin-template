@@ -122,7 +122,13 @@ describe("TRMNL Third Party plugin full lifecycle", () => {
       headers: { Cookie: cookiePair },
     });
     expect(settingsGetRes.status).toBe(200);
-    expect(await settingsGetRes.text()).toContain("Ronak");
+    const settingsHtml = await settingsGetRes.text();
+    expect(settingsHtml).toContain("Ronak");
+    expect(settingsHtml).toContain('id="debug-toggle" aria-expanded="false"');
+    expect(settingsHtml).toContain("TRMNL 3P Flow");
+    // Ensure raw access_token is masked and never leaked in the debug inspector
+    expect(settingsHtml).not.toContain("tok_permanent_1");
+    expect(settingsHtml).toContain("tok_••••nt_1");
 
     const settingsPostRes = await app.request("/settings", {
       method: "POST",
@@ -146,6 +152,7 @@ describe("TRMNL Third Party plugin full lifecycle", () => {
     );
 
     // 5. POST /markup: returns all 4 layouts + personalized merge_variables + caches upstream fetch
+    fetcher.mockClear();
     const markupBody = new URLSearchParams({
       user_uuid: uuid,
       "trmnl[user][first_name]": "Ronak",

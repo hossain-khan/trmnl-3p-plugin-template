@@ -1,4 +1,15 @@
-import type { PluginInstallation } from "../core/trmnl/types.js";
+import type { CachedMetricSnapshot, PluginInstallation } from "../core/trmnl/types.js";
+
+export interface SettingsDebugContext {
+  origin: string;
+  cachedData: CachedMetricSnapshot | null;
+  mergeVariablesPreview: Record<string, unknown>;
+}
+
+function maskToken(token: string): string {
+  if (token.length <= 10) return "••••••••";
+  return `${token.slice(0, 4)}••••${token.slice(-4)}`;
+}
 
 function escapeHtml(input: string): string {
   return input
@@ -82,16 +93,128 @@ function layoutShell(title: string, body: string): string {
     code { background: #f3f4f6; color: #111827; padding: 0.12rem 0.35rem; border-radius: 4px; font-size: 0.88em; }
     .meta-footer { margin-top: 1.5rem; font-size: 0.8rem; color: #6b7280; }
     .meta-footer a { color: inherit; }
+
+    /* Collapsible Debug Inspector */
+    .debug-card { padding: 0; overflow: hidden; }
+    .debug-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 1rem 1.25rem;
+      background: transparent;
+      color: inherit;
+      border: 0;
+      border-radius: 0;
+      text-align: left;
+      cursor: pointer;
+    }
+    .debug-toggle:hover { background: rgba(100, 116, 139, 0.08); }
+    .debug-toggle-left { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .debug-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.18rem 0.5rem;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+    .debug-chevron {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .debug-toggle[aria-expanded="true"] .debug-chevron { transform: rotate(180deg); }
+    .debug-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+    }
+    .debug-collapse[data-open="true"] {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .debug-collapse-inner { overflow: hidden; }
+    .debug-body {
+      padding: 0 1.25rem 1.25rem;
+      border-top: 1px solid #e5e7eb;
+    }
+    .debug-section { margin-top: 1.1rem; }
+    .debug-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+    .debug-section h3 {
+      margin: 0;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #6b7280;
+    }
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.5rem;
+    }
+    .flow-step {
+      padding: 0.55rem 0.7rem;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      font-size: 0.8rem;
+    }
+    .flow-step strong { display: block; font-size: 0.82rem; margin-bottom: 0.15rem; }
+    .kv-list {
+      display: grid;
+      grid-template-columns: minmax(120px, 165px) 1fr;
+      gap: 0.35rem 0.75rem;
+      font-size: 0.84rem;
+      margin: 0;
+    }
+    .kv-list dt { color: #6b7280; font-weight: 600; }
+    .kv-list dd { margin: 0; word-break: break-word; }
+    pre.debug-pre {
+      margin: 0;
+      padding: 0.75rem 0.9rem;
+      border-radius: 8px;
+      background: #f3f4f6;
+      color: #111827;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      overflow-x: auto;
+      border: 1px solid #e5e7eb;
+    }
+    .copy-btn {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .debug-chevron, .debug-collapse { transition: none; }
+    }
     @media (prefers-color-scheme: dark) {
       body { color: #f3f4f6; background: #0f172a; }
       .card { background: #1e293b; border-color: #334155; }
       input[type="text"], textarea, select { background: #0f172a; color: #f3f4f6; border-color: #475569; }
-      .muted, .hint, .meta-footer { color: #94a3b8; }
+      .muted, .hint, .meta-footer, .debug-section h3, .kv-list dt { color: #94a3b8; }
       .btn-primary { background: #f8fafc; color: #0f172a; }
       .btn-secondary { background: #334155; color: #f3f4f6; border-color: #475569; }
       .banner-success { background: #064e3b; color: #a7f3d0; border-color: #065f46; }
       .banner-error { background: #7f1d1d; color: #fecaca; border-color: #991b1b; }
       code { background: #334155; color: #f3f4f6; }
+      .debug-pill { background: #312e81; color: #c7d2fe; }
+      .debug-body { border-top-color: #334155; }
+      .flow-step { background: #0f172a; border-color: #334155; }
+      pre.debug-pre { background: #0f172a; color: #e2e8f0; border-color: #334155; }
     }
   </style>
 </head>
@@ -106,8 +229,9 @@ export function renderSettingsPage(params: {
   trmnlBaseUrl: string;
   installation: PluginInstallation;
   saved?: boolean;
+  debug?: SettingsDebugContext;
 }): string {
-  const { pluginName, trmnlBaseUrl, installation, saved } = params;
+  const { pluginName, trmnlBaseUrl, installation, saved, debug } = params;
   const { preferences, firstName, pluginSettingId, userUuid, timeZoneIana } = installation;
 
   const backUrl = pluginSettingId
@@ -204,12 +328,180 @@ export function renderSettingsPage(params: {
     </div>
   </form>
 
+  ${debug ? renderDebugInspector(installation, debug) : ""}
+
   <p class="meta-footer">
     Instance UUID: <code>${escapeHtml(userUuid ?? "pending")}</code> &middot;
     <a href="/docs">Setup &amp; Privacy Guide</a>
   </p>`;
 
   return layoutShell(`${pluginName} — Settings`, body);
+}
+
+function renderDebugInspector(
+  installation: PluginInstallation,
+  debug: SettingsDebugContext,
+): string {
+  const maskedToken = maskToken(installation.accessToken);
+  const safeInstallation = {
+    accessToken: maskedToken,
+    userUuid: installation.userUuid,
+    pluginSettingId: installation.pluginSettingId,
+    firstName: installation.firstName,
+    locale: installation.locale,
+    timeZoneIana: installation.timeZoneIana,
+    utcOffset: installation.utcOffset,
+    installedAt: installation.installedAt,
+    updatedAt: installation.updatedAt,
+    lastSeenAt: installation.lastSeenAt,
+    preferences: installation.preferences,
+  };
+
+  const cacheStatus = debug.cachedData
+    ? `Warm (fetched ${new Date(debug.cachedData.fetchedAt).toISOString()})`
+    : "Cold (next /markup refresh will fetch & cache)";
+
+  const trmnlMarkupSample = {
+    headers: {
+      Authorization: `Bearer ${maskedToken}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    formBody: {
+      user_uuid: installation.userUuid ?? "<uuid>",
+      "trmnl[user][first_name]": installation.firstName ?? "<first_name>",
+      "trmnl[user][utc_offset]": String(installation.utcOffset),
+      "trmnl[device][width]": "800",
+      "trmnl[device][height]": "480",
+      "trmnl[device][orientation]": "landscape",
+      "trmnl[plugin_settings][instance_name]": "<instance_name>",
+    },
+  };
+
+  const debugBundleJson = JSON.stringify(
+    {
+      installation: safeInstallation,
+      cache: debug.cachedData
+        ? { status: "warm", fetchedAt: new Date(debug.cachedData.fetchedAt).toISOString() }
+        : { status: "cold" },
+      merge_variables_preview: debug.mergeVariablesPreview,
+    },
+    null,
+    2,
+  );
+
+  return `
+  <section class="card debug-card" aria-label="Developer Debug Inspector">
+    <button type="button" class="debug-toggle" id="debug-toggle" aria-expanded="false" aria-controls="debug-panel">
+      <span class="debug-toggle-left">
+        <span class="debug-pill">Template Debug</span>
+        <strong>TRMNL 3P Flow &amp; Live Data Inspector</strong>
+      </span>
+      <svg class="debug-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 7.5l5 5 5-5"/>
+      </svg>
+    </button>
+
+    <div class="debug-collapse" id="debug-panel" data-open="false">
+      <div class="debug-collapse-inner">
+        <div class="debug-body">
+          <div class="debug-section">
+            <div class="debug-section-head">
+              <h3>1. TRMNL Third Party Lifecycle</h3>
+            </div>
+            <div class="flow-grid">
+              <div class="flow-step">
+                <strong>1. Install OAuth</strong>
+                <code>GET /install</code><br>Exchanges <code>code</code> for permanent token, redirects back to TRMNL.
+              </div>
+              <div class="flow-step">
+                <strong>2. Install Webhook</strong>
+                <code>POST /webhook/installed</code><br>Saves user UUID, setting ID, name, tz, and locale in KV.
+              </div>
+              <div class="flow-step">
+                <strong>3. Manage (This UI)</strong>
+                <code>GET /manage</code> &rarr; <code>/settings</code><br>Verifies RS256 JWKS JWT, sets HttpOnly session cookie.
+              </div>
+              <div class="flow-step">
+                <strong>4. Screen Render</strong>
+                <code>POST /markup</code><br>Returns all 4 Liquid layouts + <code>merge_variables</code> (&lt;10s).
+              </div>
+              <div class="flow-step">
+                <strong>5. Uninstall Webhook</strong>
+                <code>POST /webhook/uninstalled</code><br>Deletes installation &amp; cache keys from Workers KV.
+              </div>
+            </div>
+          </div>
+
+          <div class="debug-section">
+            <div class="debug-section-head">
+              <h3>2. Cloudflare Workers KV State</h3>
+            </div>
+            <dl class="kv-list">
+              <dt>Worker Origin</dt>
+              <dd><code>${escapeHtml(debug.origin)}</code></dd>
+              <dt>Token Key</dt>
+              <dd><code>install:token:${escapeHtml(maskedToken)}</code></dd>
+              <dt>UUID Key</dt>
+              <dd><code>install:uuid:${escapeHtml(installation.userUuid ?? "pending")}</code></dd>
+              <dt>Cache Key</dt>
+              <dd><code>cache:data:${escapeHtml(installation.userUuid ?? "pending")}</code> &mdash; ${escapeHtml(cacheStatus)}</dd>
+              <dt>Installed At</dt>
+              <dd>${escapeHtml(installation.installedAt)}</dd>
+              <dt>Last Updated</dt>
+              <dd>${escapeHtml(installation.updatedAt)}</dd>
+            </dl>
+          </div>
+
+          <div class="debug-section">
+            <div class="debug-section-head">
+              <h3>3. Stored Installation &amp; Preferences (PII-Minimized)</h3>
+              <button type="button" class="btn-secondary copy-btn" id="copy-debug-btn">Copy Debug JSON</button>
+            </div>
+            <pre class="debug-pre" id="debug-json-pre">${escapeHtml(JSON.stringify(safeInstallation, null, 2))}</pre>
+          </div>
+
+          <div class="debug-section">
+            <div class="debug-section-head">
+              <h3>4. Live <code>merge_variables</code> Sent to TRMNL Liquid</h3>
+            </div>
+            <p class="hint" style="margin:0 0 0.45rem;">In 3P plugins, Liquid views ONLY see <code>merge_variables</code> (not <code>trmnl.*</code> globals). Saving preferences updates this payload immediately.</p>
+            <pre class="debug-pre">${escapeHtml(JSON.stringify(debug.mergeVariablesPreview, null, 2))}</pre>
+          </div>
+
+          <div class="debug-section">
+            <div class="debug-section-head">
+              <h3>5. What TRMNL Sends to <code>POST /markup</code></h3>
+            </div>
+            <pre class="debug-pre">${escapeHtml(JSON.stringify(trmnlMarkupSample, null, 2))}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      var btn = document.getElementById("debug-toggle");
+      var panel = document.getElementById("debug-panel");
+      if (btn && panel) {
+        btn.addEventListener("click", function () {
+          var open = btn.getAttribute("aria-expanded") === "true";
+          btn.setAttribute("aria-expanded", String(!open));
+          panel.setAttribute("data-open", String(!open));
+        });
+      }
+      var copyBtn = document.getElementById("copy-debug-btn");
+      var fullPayload = ${JSON.stringify(debugBundleJson).replace(/</g, "\\u003c")};
+      if (copyBtn && navigator.clipboard) {
+        copyBtn.addEventListener("click", function () {
+          navigator.clipboard.writeText(fullPayload).then(function () {
+            copyBtn.textContent = "Copied!";
+            setTimeout(function () { copyBtn.textContent = "Copy Debug JSON"; }, 1800);
+          });
+        });
+      }
+    })();
+  </script>`;
 }
 
 export function renderDocsPage(params: {
