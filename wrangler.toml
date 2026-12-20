@@ -1,0 +1,37 @@
+# Cloudflare Workers configuration for TRMNL Third Party Plugin
+# Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+# TRMNL 3P Docs: https://docs.trmnl.com/go/plugin-marketplace/introduction
+
+name = "trmnl-3p-plugin-template"
+main = "src/adapters/cloudflare/worker.ts"
+compatibility_date = "2025-12-01"
+observability = { enabled = true }
+
+# Bundle .liquid views as plain text modules (matching vitest.config.ts)
+[[rules]]
+type = "Text"
+globs = ["**/*.liquid"]
+fallthrough = true
+
+# Workers KV namespace for storing user installations, tokens, preferences, and cached data.
+# Create yours with:
+#   npx wrangler kv namespace create PLUGIN_KV
+#   npx wrangler kv namespace create PLUGIN_KV --preview
+# Then paste the returned IDs below.
+[[kv_namespaces]]
+binding = "PLUGIN_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+preview_id = "REPLACE_WITH_YOUR_KV_PREVIEW_ID"
+
+[vars]
+# Public plugin metadata shown in your Management UI and /docs Knowledge Base
+PLUGIN_NAME = "Devel TRMNL 3P"
+PLUGIN_DESCRIPTION = "Third-party TRMNL metrics plugin"
+TRMNL_BASE_URL = "https://trmnl.com"
+# Set to "true" ONLY in local dev (.dev.vars) to allow unauthenticated `trmnlp serve` previews
+ALLOW_DEV_PREVIEW = "false"
+
+# Secrets (set with `npx wrangler secret put <NAME>`, never commit values here):
+# - TRMNL_CLIENT_ID     : Client ID from https://trmnl.com/plugins/my (used as JWT `aud`)
+# - TRMNL_CLIENT_SECRET : Client Secret from https://trmnl.com/plugins/my (reserved)
+# - SESSION_SECRET      : Random 32+ char secret for signing Management UI session cookies

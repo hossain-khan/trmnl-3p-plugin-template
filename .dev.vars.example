@@ -1,0 +1,8 @@
+# Local secrets for `wrangler dev` (copy to `.dev.vars` — never commit `.dev.vars`)
+TRMNL_CLIENT_ID=replace-with-your-trmnl-client-id
+TRMNL_CLIENT_SECRET=replace-with-your-trmnl-client-secret
+SESSION_SECRET=replace-with-a-random-32-char-secret-for-dev-only
+
+# Enable unauthenticated local preview mode for `./bin/trmnlp serve` and `build`
+ALLOW_DEV_PREVIEW=true
+DEV_ACCESS_TOKEN=dev-local-token

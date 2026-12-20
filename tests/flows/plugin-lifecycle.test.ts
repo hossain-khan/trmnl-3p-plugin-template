@@ -1,0 +1,247 @@
+import { describe, expect, it, vi } from "vitest";
+import { generateKeyPair, SignJWT } from "jose";
+import { createApp } from "../../src/core/app.js";
+import { MemoryPluginStore } from "../../src/core/store.js";
+import type { AppConfig, MetricSnapshot } from "../../src/core/trmnl/types.js";
+
+const TEST_CONFIG: AppConfig = {
+  pluginName: "Devel TRMNL 3P",
+  pluginDescription: "Third-party TRMNL metrics plugin",
+  trmnlBaseUrl: "https://trmnl.com",
+  clientId: "client_test_123",
+  sessionSecret: "super-secret-session-key-at-least-32-chars",
+  allowDevPreview: false,
+};
+
+async function createTestKeys() {
+  return generateKeyPair("RS256");
+}
+
+async function signManagementJwt(
+  privateKey: CryptoKey,
+  claims: { sub: string; aud: string; expiresIn?: string },
+) {
+  return new SignJWT({})
+    .setProtectedHeader({ alg: "RS256", kid: "test-key-1" })
+    .setSubject(claims.sub)
+    .setAudience(claims.aud)
+    .setIssuedAt()
+    .setExpirationTime(claims.expiresIn ?? "2m")
+    .sign(privateKey);
+}
+
+describe("TRMNL Third Party plugin full lifecycle", () => {
+  it("completes install -> installed webhook -> manage -> settings -> markup -> uninstall", async () => {
+    const { publicKey, privateKey } = await createTestKeys();
+    const store = new MemoryPluginStore();
+    const fetcher = vi.fn(async (inst): Promise<MetricSnapshot> => ({
+      has_data: true,
+      title: "Example Value",
+      value: inst.preferences.metricUnit ? `42${inst.preferences.metricUnit}` : 42,
+      status: "success",
+      status_label: "Online",
+      status_description: inst.preferences.statusNote || "Default status",
+      detail_1: "100",
+      detail_2: "50",
+      detail_3: "75",
+    }));
+
+    const mockFetch = vi.fn(async () =>
+      new Response(JSON.stringify({ access_token: "tok_permanent_1" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    ) as unknown as typeof fetch;
+
+    const app = createApp({
+      config: TEST_CONFIG,
+      store,
+      fetcher,
+      fetchImpl: mockFetch,
+      jwks: publicKey,
+      nowMs: () => Date.UTC(2026, 11, 20, 14, 30, 0),
+    });
+
+    // 1. GET /install: exchanges code BEFORE redirecting to callback verbatim
+    const callbackUrl =
+      "https://trmnl.com/plugin_settings/new?keyname=devel_3p&code=code_123&playlist_item_id=99";
+    const installRes = await app.request(
+      `/install?code=code_123&installation_callback_url=${encodeURIComponent(callbackUrl)}`,
+    );
+    expect(installRes.status).toBe(302);
+    expect(installRes.headers.get("location")).toBe(callbackUrl);
+    expect(await store.getByToken("tok_permanent_1")).not.toBeNull();
+
+    // 2. POST /webhook/installed: stores user uuid, setting id, first_name (omits email)
+    const uuid = "674c9d99-cea1-4e52-9025-9efbe0e30901";
+    const webhookRes = await app.request("/webhook/installed", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer tok_permanent_1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        user: {
+          id: 5678,
+          name: "Ronak J",
+          email: "ronak@trmnl.com",
+          first_name: "Ronak",
+          last_name: "J",
+          locale: "en",
+          time_zone_iana: "America/Los_Angeles",
+          utc_offset: -28800,
+          plugin_setting_id: 1234,
+          uuid,
+        },
+      }),
+    });
+    expect(webhookRes.status).toBe(200);
+    const saved = await store.getByUuid(uuid);
+    expect(saved?.firstName).toBe("Ronak");
+    expect(saved?.pluginSettingId).toBe(1234);
+    expect(JSON.stringify(saved)).not.toContain("ronak@trmnl.com");
+
+    // 3. GET /manage: rejects bad audience, accepts valid JWT and redirects to /settings
+    const badAudJwt = await signManagementJwt(privateKey, { sub: uuid, aud: "wrong_client" });
+    const badManageRes = await app.request(`/manage?uuid=${uuid}&jwt=${badAudJwt}`);
+    expect(badManageRes.status).toBe(403);
+
+    const goodJwt = await signManagementJwt(privateKey, {
+      sub: uuid,
+      aud: TEST_CONFIG.clientId,
+    });
+    const manageRes = await app.request(`/manage?uuid=${uuid}&jwt=${goodJwt}`);
+    expect(manageRes.status).toBe(302);
+    expect(manageRes.headers.get("location")).toBe("/settings");
+    const setCookieHeader = manageRes.headers.get("set-cookie");
+    expect(setCookieHeader).toContain("trmnl_3p_session=");
+    const cookiePair = setCookieHeader!.split(";")[0]!;
+
+    // 4. GET /settings & POST /settings: save user preferences and force refresh back to TRMNL
+    const settingsGetRes = await app.request("/settings", {
+      headers: { Cookie: cookiePair },
+    });
+    expect(settingsGetRes.status).toBe(200);
+    expect(await settingsGetRes.text()).toContain("Ronak");
+
+    const settingsPostRes = await app.request("/settings", {
+      method: "POST",
+      headers: {
+        Cookie: cookiePair,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        custom_title: "Edge Status",
+        status_note: "Focusing on Q4 launch",
+        metric_unit: "%",
+        cache_ttl_minutes: "15",
+        show_details: "true",
+        show_greeting: "true",
+        return_to_trmnl: "true",
+      }).toString(),
+    });
+    expect(settingsPostRes.status).toBe(302);
+    expect(settingsPostRes.headers.get("location")).toBe(
+      "https://trmnl.com/plugin_settings/1234/edit?force_refresh=true",
+    );
+
+    // 5. POST /markup: returns all 4 layouts + personalized merge_variables + caches upstream fetch
+    const markupBody = new URLSearchParams({
+      user_uuid: uuid,
+      "trmnl[user][first_name]": "Ronak",
+      "trmnl[user][utc_offset]": "-28800",
+      "trmnl[device][width]": "800",
+      "trmnl[device][height]": "480",
+      "trmnl[plugin_settings][instance_name]": "My Instance",
+    }).toString();
+
+    const markupRes1 = await app.request("/markup", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer tok_permanent_1",
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: markupBody,
+    });
+    expect(markupRes1.status).toBe(200);
+    const markupJson = (await markupRes1.json()) as {
+      markup: string;
+      markup_half_horizontal: string;
+      markup_half_vertical: string;
+      markup_quadrant: string;
+      merge_variables: Record<string, unknown>;
+    };
+    expect(markupJson.markup).toContain('<div class="layout');
+    expect(markupJson.markup_half_horizontal).toContain('<div class="layout');
+    expect(markupJson.markup_half_vertical).toContain('<div class="layout');
+    expect(markupJson.markup_quadrant).toContain('<div class="layout');
+    expect(markupJson.merge_variables.resolved_title).toBe("Hi Ronak — Edge Status");
+    expect(markupJson.merge_variables.value).toBe("42%");
+    expect(markupJson.merge_variables.status_description).toBe("Focusing on Q4 launch");
+    expect(markupJson.merge_variables.is_frame).toBe(false);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    // Second markup call hits server-side cache (still 1 fetcher call)
+    const markupRes2 = await app.request("/markup", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer tok_permanent_1",
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: markupBody,
+    });
+    expect(markupRes2.status).toBe(200);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    // 6. POST /webhook/uninstalled: deletes all user data idempotently
+    const uninstallRes = await app.request("/webhook/uninstalled", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer tok_permanent_1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ user_uuid: uuid }),
+    });
+    expect(uninstallRes.status).toBe(200);
+    expect(await store.getByToken("tok_permanent_1")).toBeNull();
+    expect(await store.getByUuid(uuid)).toBeNull();
+
+    // Subsequent markup request is now rejected
+    const afterUninstallRes = await app.request("/markup", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer tok_permanent_1",
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: markupBody,
+    });
+    expect(afterUninstallRes.status).toBe(404);
+  });
+
+  it("rejects /manage when JWT sub does not match uuid query param", async () => {
+    const { publicKey, privateKey } = await createTestKeys();
+    const app = createApp({
+      config: TEST_CONFIG,
+      store: new MemoryPluginStore(),
+      jwks: publicKey,
+    });
+
+    const jwt = await signManagementJwt(privateKey, {
+      sub: "uuid-a",
+      aud: TEST_CONFIG.clientId,
+    });
+    const res = await app.request(`/manage?uuid=uuid-b&jwt=${jwt}`);
+    expect(res.status).toBe(403);
+  });
+
+  it("serves /docs Knowledge Base and /health", async () => {
+    const app = createApp({
+      config: TEST_CONFIG,
+      store: new MemoryPluginStore(),
+    });
+    expect((await app.request("/health")).status).toBe(200);
+    const docsRes = await app.request("/docs");
+    expect(docsRes.status).toBe(200);
+    expect(await docsRes.text()).toContain("Setup Guide");
+  });
+});

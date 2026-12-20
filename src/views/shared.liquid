@@ -21,36 +21,33 @@
 
 {% comment %}
   ============================================================================
-  SHARED VARIABLES & CUSTOM FIELD RESOLUTION
+  SHARED VARIABLES & MERGE-VARIABLE RESOLUTION (THIRD PARTY PLUGIN)
   ============================================================================
-  TRMNL saves boolean custom fields as strings ("true" / "false"), while local
-  `.trmnlp.yml` files may use YAML booleans (true / false). Guarding both avoids
-  Liquid's `default` filter overwriting `false` with `true`.
+  In TRMNL Third Party plugins, ONLY `merge_variables` is available to Liquid
+  (TRMNL's `trmnl.*` metadata is POSTed to your server, not injected into Liquid).
+  Our server computes `resolved_title`, `resolved_instance`, `show_details`,
+  and `is_frame` from the POSTed metadata + user preferences in KV, and passes
+  them in `merge_variables`.
 {% endcomment %}
-{% assign custom_title = trmnl.plugin_settings.custom_fields_values.custom_title %}
-{% assign raw_show_details = trmnl.plugin_settings.custom_fields_values.show_details %}
-{% if raw_show_details == false or raw_show_details == "false" %}
+{% if show_details == false or show_details == "false" %}
   {% assign show_details = false %}
 {% else %}
   {% assign show_details = true %}
 {% endif %}
-{% assign resolved_title = custom_title | default: trmnl.plugin_settings.instance_name | default: title | default: "Devel TRMNL" %}
 
-{% comment %}
-  Compute localized timestamp in the user's local timezone using `trmnl.user.utc_offset`
-  See: https://help.trmnl.com/en/articles/10693981-advanced-liquid
-{% endcomment %}
-{% assign utc_offset = trmnl.user.utc_offset | default: 0 %}
-{% assign local_time = "now" | date: "%s" | plus: utc_offset | date: "%H:%M" %}
-{% assign updated_word = "updated" | l_word: trmnl.user.locale | default: "Updated" %}
-{% assign default_instance = updated_word | append: " " | append: local_time %}
+{% if resolved_title == blank %}
+  {% assign resolved_title = title | default: "Devel TRMNL 3P" %}
+{% endif %}
+
 {% if has_data %}
-  {% assign resolved_instance = metadata | default: default_instance %}
+  {% if resolved_instance == blank %}
+    {% assign resolved_instance = metadata | default: "" %}
+  {% endif %}
 {% else %}
   {% assign resolved_instance = "" %}
 {% endif %}
 
-{% if trmnl.device.model == 'frame' or trmnl.device.width >= 2000 or trmnl.device.height >= 2000 %}
+{% if is_frame == true or is_frame == "true" %}
   {% assign is_frame = true %}
 {% else %}
   {% assign is_frame = false %}

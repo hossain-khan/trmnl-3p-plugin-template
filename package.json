@@ -1,55 +1,61 @@
 {
-  "name": "trmnl-plugin-template",
-  "version": "1.4.0",
-  "description": "A production-ready template for creating TRMNL plugins with Framework 3.4, trmnlp local preview & testing, and AI agent skills",
+  "name": "trmnl-3p-plugin-template",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A production-ready template for building TRMNL Third Party (OAuth2) plugins on Cloudflare Workers with Hono, TypeScript, TRMNL Framework 3.4, and trmnlp visual testing",
   "keywords": [
     "trmnl",
     "trmnlp",
     "plugin",
+    "third-party",
+    "oauth2",
+    "cloudflare-workers",
+    "hono",
+    "typescript",
     "e-ink",
     "epaper",
     "template",
-    "liquid",
-    "agent-skills"
+    "liquid"
   ],
   "author": "Your Name",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-username/your-plugin-name.git"
-  },
-  "homepage": "https://github.com/your-username/your-plugin-name",
-  "bugs": {
-    "url": "https://github.com/your-username/your-plugin-name/issues"
+    "url": "https://github.com/your-username/your-3p-plugin-name.git"
   },
   "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test:server": "vitest run",
+    "test:server:watch": "vitest",
+    "check:markup": "tsx scripts/check-markup.ts",
+    "register:print": "tsx scripts/register-print.ts",
+    "simulate": "tsx scripts/simulate-trmnl.ts",
     "serve": "./bin/trmnlp serve",
     "build": "./bin/trmnlp build --png",
     "build:color": "./bin/trmnlp build --png --palette color-4bwry",
     "build:frame": "./bin/trmnlp build --png --width 2560 --height 1440 --palette color-6a",
-    "lint": "./bin/trmnlp lint",
-    "test": "./bin/trmnlp test --report report",
+    "test:visual": "./bin/trmnlp test --report report",
     "layout:report": "node scripts/generate-layout-tests-md.js",
     "layout:sheets": "python3 scripts/generate-contact-sheets.py",
     "layout:audit": "python3 scripts/generate-layout-audit-report.py",
-    "validate": "./bin/trmnlp lint && ./bin/trmnlp test",
-    "push": "./bin/trmnlp push"
+    "validate": "npm run typecheck && npm run check:markup && npm run test:server"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
   },
-  "devDependencies": {},
-  "files": [
-    "src/",
-    "assets/",
-    "bin/",
-    "docs/",
-    "scripts/",
-    "tests/",
-    ".trmnlp.yml",
-    "custom-fields.yml",
-    "AGENTS.md",
-    "README.md",
-    "LICENSE"
-  ]
+  "dependencies": {
+    "hono": "^4.7.0",
+    "jose": "^6.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250401.0",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0",
+    "wrangler": "^4.10.0"
+  }
 }

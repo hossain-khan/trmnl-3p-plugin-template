@@ -1,0 +1,474 @@
+import { Hono } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { defaultMetricFetcher, loadMetricsWithCache, type MetricFetcher } from "./data.js";
+import { buildMarkupResponse } from "./render.js";
+import type { PluginStore } from "./store.js";
+import { parseMarkupRequest } from "./trmnl/form.js";
+import {
+  JwtVerificationError,
+  verifyManagementJwt,
+  type JwksResolver,
+} from "./trmnl/jwt.js";
+import {
+  createSessionToken,
+  SESSION_COOKIE_NAME,
+  SESSION_TTL_SECONDS,
+  verifySessionToken,
+} from "./trmnl/session.js";
+import { exchangeInstallCode, TokenExchangeError } from "./trmnl/token.js";
+import {
+  DEFAULT_PREFERENCES,
+  type AppConfig,
+  type PluginInstallation,
+  type TrmnlInstallWebhookBody,
+  type TrmnlUninstallWebhookBody,
+  type UserPreferences,
+} from "./trmnl/types.js";
+import { renderDocsPage, renderErrorPage, renderSettingsPage } from "../ui/pages.js";
+
+export interface AppDependencies {
+  config: AppConfig;
+  store: PluginStore;
+  fetcher?: MetricFetcher;
+  fetchImpl?: typeof fetch;
+  jwks?: JwksResolver;
+  nowMs?: () => number;
+}
+
+const ALLOWED_TTL_MINUTES = new Set([0, 5, 15, 60]);
+const ALLOWED_UNITS = new Set(["", "%", "ms", "req/m", "pts"]);
+
+function extractBearerToken(authHeader: string | undefined): string | null {
+  if (!authHeader) return null;
+  const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
+  return match?.[1]?.trim() || null;
+}
+
+function isSafeRedirectUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function buildDevInstallation(token: string, nowIso: string): PluginInstallation {
+  return {
+    accessToken: token,
+    userUuid: "00000000-0000-4000-8000-000000000000",
+    pluginSettingId: 0,
+    firstName: "Developer",
+    locale: "en",
+    timeZoneIana: "UTC",
+    utcOffset: 0,
+    preferences: { ...DEFAULT_PREFERENCES },
+    installedAt: nowIso,
+    updatedAt: nowIso,
+    lastSeenAt: nowIso,
+  };
+}
+
+export function createApp(deps: AppDependencies): Hono {
+  const {
+    config,
+    store,
+    fetcher = defaultMetricFetcher,
+    fetchImpl = fetch,
+    jwks,
+    nowMs = () => Date.now(),
+  } = deps;
+
+  const app = new Hono();
+
+  app.get("/", (c) =>
+    c.json({
+      plugin: config.pluginName,
+      description: config.pluginDescription,
+      docs: "/docs",
+      health: "/health",
+    }),
+  );
+
+  app.get("/health", (c) => c.json({ ok: true }));
+
+  /**
+   * Knowledge Base URL (required by TRMNL's Plugin Creation form).
+   */
+  app.get("/docs", (c) =>
+    c.html(
+      renderDocsPage({
+        pluginName: config.pluginName,
+        pluginDescription: config.pluginDescription,
+      }),
+    ),
+  );
+
+  /**
+   * 1. Installation URL (GET /install?code=...&installation_callback_url=...)
+   *
+   * Exchanges `code` for an `access_token` BEFORE redirecting the browser back
+   * to TRMNL's `installation_callback_url` verbatim.
+   */
+  app.get("/install", async (c) => {
+    const code = c.req.query("code") ?? "";
+    const callbackUrl = c.req.query("installation_callback_url") ?? "";
+
+    if (!code || !callbackUrl || !isSafeRedirectUrl(callbackUrl)) {
+      return c.html(
+        renderErrorPage({
+          pluginName: config.pluginName,
+          title: "Invalid Installation Request",
+          message: "Missing or invalid TRMNL installation parameters.",
+          trmnlBaseUrl: config.trmnlBaseUrl,
+        }),
+        400,
+      );
+    }
+
+    let accessToken: string;
+    try {
+      accessToken = await exchangeInstallCode(code, config.trmnlBaseUrl, fetchImpl);
+    } catch (err) {
+      const status = err instanceof TokenExchangeError ? err.statusCode : 502;
+      const message = err instanceof Error ? err.message : "Failed to exchange TRMNL code";
+      return c.html(
+        renderErrorPage({
+          pluginName: config.pluginName,
+          title: "Installation Failed",
+          message,
+          trmnlBaseUrl: config.trmnlBaseUrl,
+        }),
+        status as 400 | 502,
+      );
+    }
+
+    const nowIso = new Date(nowMs()).toISOString();
+    const existing = await store.getByToken(accessToken);
+    if (!existing) {
+      await store.saveByToken({
+        accessToken,
+        userUuid: null,
+        pluginSettingId: null,
+        firstName: null,
+        locale: "en",
+        timeZoneIana: "UTC",
+        utcOffset: 0,
+        preferences: { ...DEFAULT_PREFERENCES },
+        installedAt: nowIso,
+        updatedAt: nowIso,
+        lastSeenAt: nowIso,
+      });
+    }
+
+    // Treat installation_callback_url as opaque and redirect verbatim
+    return c.redirect(callbackUrl, 302);
+  });
+
+  /**
+   * 2. Installation Success Webhook (POST /webhook/installed)
+   *
+   * Sent once by TRMNL (no retries) after the user clicks Save on the new instance.
+   */
+  app.post("/webhook/installed", async (c) => {
+    const token = extractBearerToken(c.req.header("Authorization"));
+    if (!token) {
+      return c.json({ error: "Missing Authorization Bearer token" }, 401);
+    }
+
+    let body: Partial<TrmnlInstallWebhookBody>;
+    try {
+      body = await c.req.json<Partial<TrmnlInstallWebhookBody>>();
+    } catch {
+      return c.json({ error: "Invalid JSON body" }, 400);
+    }
+
+    const user = body.user;
+    if (!user || typeof user.uuid !== "string" || !user.uuid) {
+      return c.json({ error: "Missing user.uuid in webhook payload" }, 400);
+    }
+
+    const nowIso = new Date(nowMs()).toISOString();
+    const existing = await store.getByToken(token);
+
+    const record: PluginInstallation = {
+      accessToken: token,
+      userUuid: user.uuid,
+      pluginSettingId:
+        typeof user.plugin_setting_id === "number" ? user.plugin_setting_id : null,
+      // Data minimization: store first_name only for optional greeting; omit email
+      firstName: typeof user.first_name === "string" ? user.first_name.trim() || null : null,
+      locale: typeof user.locale === "string" && user.locale ? user.locale : "en",
+      timeZoneIana:
+        typeof user.time_zone_iana === "string" && user.time_zone_iana
+          ? user.time_zone_iana
+          : "UTC",
+      utcOffset: typeof user.utc_offset === "number" ? user.utc_offset : 0,
+      preferences: existing?.preferences ?? { ...DEFAULT_PREFERENCES },
+      installedAt: existing?.installedAt ?? nowIso,
+      updatedAt: nowIso,
+      lastSeenAt: nowIso,
+    };
+
+    await store.saveByToken(record);
+    return c.json({ ok: true });
+  });
+
+  /**
+   * 3. Plugin Management URL (GET /manage?uuid=...&jwt=...)
+   *
+   * Register this URL WITHOUT any query string of its own.
+   * Verifies the RS256 JWT (`sub === uuid`, `aud === TRMNL_CLIENT_ID`, `exp`),
+   * starts a signed HttpOnly session cookie, and redirects to a clean `/settings` URL.
+   */
+  app.get("/manage", async (c) => {
+    const uuid = c.req.query("uuid") ?? "";
+    const jwt = c.req.query("jwt") ?? "";
+
+    try {
+      await verifyManagementJwt({
+        token: jwt,
+        expectedUuid: uuid,
+        clientId: config.clientId,
+        trmnlBaseUrl: config.trmnlBaseUrl,
+        jwks,
+      });
+    } catch (err) {
+      const message =
+        err instanceof JwtVerificationError ? err.message : "Invalid TRMNL management token";
+      return c.html(
+        renderErrorPage({
+          pluginName: config.pluginName,
+          title: "Authentication Failed",
+          message,
+          trmnlBaseUrl: config.trmnlBaseUrl,
+        }),
+        403,
+      );
+    }
+
+    const installation = await store.getByUuid(uuid);
+    if (!installation) {
+      return c.html(
+        renderErrorPage({
+          pluginName: config.pluginName,
+          title: "Installation Not Found",
+          message:
+            "We could not find an active installation for this TRMNL instance. Try reinstalling the plugin.",
+          trmnlBaseUrl: config.trmnlBaseUrl,
+        }),
+        404,
+      );
+    }
+
+    const sessionToken = await createSessionToken(
+      uuid,
+      config.sessionSecret,
+      Math.floor(nowMs() / 1000),
+    );
+    const isHttps = new URL(c.req.url).protocol === "https:";
+    setCookie(c, SESSION_COOKIE_NAME, sessionToken, {
+      httpOnly: true,
+      secure: isHttps,
+      sameSite: "Lax",
+      path: "/",
+      maxAge: SESSION_TTL_SECONDS,
+    });
+
+    return c.redirect("/settings", 302);
+  });
+
+  /**
+   * Internal Settings UI (GET /settings, POST /settings)
+   */
+  app.get("/settings", async (c) => {
+    const cookie = getCookie(c, SESSION_COOKIE_NAME);
+    const session = await verifySessionToken(
+      cookie,
+      config.sessionSecret,
+      Math.floor(nowMs() / 1000),
+    );
+    if (!session) {
+      return c.html(
+        renderErrorPage({
+          pluginName: config.pluginName,
+          title: "Session Expired",
+          message: "Your settings session has expired or is missing.",
+          trmnlBaseUrl: config.trmnlBaseUrl,
+        }),
+        401,
+      );
+    }
+
+    const installation = await store.getByUuid(session.uuid);
+    if (!installation) {
+      deleteCookie(c, SESSION_COOKIE_NAME, { path: "/" });
+      return c.html(
+        renderErrorPage({
+          pluginName: config.pluginName,
+          title: "Installation Not Found",
+          message: "This plugin instance is no longer installed.",
+          trmnlBaseUrl: config.trmnlBaseUrl,
+        }),
+        404,
+      );
+    }
+
+    return c.html(
+      renderSettingsPage({
+        pluginName: config.pluginName,
+        trmnlBaseUrl: config.trmnlBaseUrl,
+        installation,
+      }),
+    );
+  });
+
+  app.post("/settings", async (c) => {
+    const cookie = getCookie(c, SESSION_COOKIE_NAME);
+    const session = await verifySessionToken(
+      cookie,
+      config.sessionSecret,
+      Math.floor(nowMs() / 1000),
+    );
+    if (!session) {
+      return c.html(
+        renderErrorPage({
+          pluginName: config.pluginName,
+          title: "Session Expired",
+          message: "Your settings session expired before saving.",
+          trmnlBaseUrl: config.trmnlBaseUrl,
+        }),
+        401,
+      );
+    }
+
+    const installation = await store.getByUuid(session.uuid);
+    if (!installation) {
+      deleteCookie(c, SESSION_COOKIE_NAME, { path: "/" });
+      return c.html(
+        renderErrorPage({
+          pluginName: config.pluginName,
+          title: "Installation Not Found",
+          message: "This plugin instance is no longer installed.",
+          trmnlBaseUrl: config.trmnlBaseUrl,
+        }),
+        404,
+      );
+    }
+
+    const form = await c.req.parseBody();
+    const rawTitle = typeof form.custom_title === "string" ? form.custom_title.trim().slice(0, 40) : "";
+    const rawNote = typeof form.status_note === "string" ? form.status_note.trim().slice(0, 160) : "";
+    const rawUnit = typeof form.metric_unit === "string" ? form.metric_unit : "";
+    const rawTtl = Number(typeof form.cache_ttl_minutes === "string" ? form.cache_ttl_minutes : 5);
+
+    const updatedPrefs: UserPreferences = {
+      customTitle: rawTitle,
+      statusNote: rawNote,
+      metricUnit: ALLOWED_UNITS.has(rawUnit) ? rawUnit : "",
+      cacheTtlMinutes: ALLOWED_TTL_MINUTES.has(rawTtl) ? rawTtl : 5,
+      showDetails: form.show_details === "true",
+      showGreeting: form.show_greeting === "true",
+    };
+
+    const nowIso = new Date(nowMs()).toISOString();
+    const updated: PluginInstallation = {
+      ...installation,
+      preferences: updatedPrefs,
+      updatedAt: nowIso,
+      lastSeenAt: nowIso,
+    };
+
+    await store.saveByToken(updated);
+    await store.deleteCachedData(updated.userUuid ?? updated.accessToken);
+
+    const shouldReturn = form.return_to_trmnl === "true";
+    if (shouldReturn && updated.pluginSettingId) {
+      deleteCookie(c, SESSION_COOKIE_NAME, { path: "/" });
+      const returnUrl = `${config.trmnlBaseUrl.replace(/\/+$/, "")}/plugin_settings/${updated.pluginSettingId}/edit?force_refresh=true`;
+      return c.redirect(returnUrl, 302);
+    }
+
+    return c.html(
+      renderSettingsPage({
+        pluginName: config.pluginName,
+        trmnlBaseUrl: config.trmnlBaseUrl,
+        installation: updated,
+        saved: true,
+      }),
+    );
+  });
+
+  /**
+   * 4. Plugin Markup URL (POST /markup)
+   *
+   * TRMNL sends a form-encoded POST with `Authorization: Bearer <access_token>`,
+   * `user_uuid`, and nested `trmnl[...]` metadata. Must respond within 10s with
+   * JSON containing all 4 layout keys + `merge_variables`.
+   */
+  app.post("/markup", async (c) => {
+    const token = extractBearerToken(c.req.header("Authorization"));
+    const now = nowMs();
+    const nowIso = new Date(now).toISOString();
+
+    let installation: PluginInstallation | null = token ? await store.getByToken(token) : null;
+
+    if (!installation && config.allowDevPreview) {
+      const devToken = config.devAccessToken || token || "dev-local-token";
+      installation = (await store.getByToken(devToken)) ?? buildDevInstallation(devToken, nowIso);
+    }
+
+    if (!installation) {
+      return c.json({ error: token ? "Unknown installation token" : "Missing Bearer token" }, token ? 404 : 401);
+    }
+
+    const rawBody = await c.req.text();
+    const parsed = parseMarkupRequest(rawBody);
+
+    const { snapshot } = await loadMetricsWithCache({
+      installation,
+      store,
+      fetcher,
+      nowMs: now,
+    });
+
+    const response = buildMarkupResponse({
+      pluginName: config.pluginName,
+      installation,
+      snapshot,
+      metadata: parsed.trmnl,
+      nowMs: now,
+    });
+
+    return c.json(response);
+  });
+
+  /**
+   * 5. Uninstallation Webhook (POST /webhook/uninstalled)
+   *
+   * Sent once by TRMNL (10s timeout, no retries) when a user deletes the instance.
+   * Performs idempotent teardown of all user data & cache entries.
+   */
+  app.post("/webhook/uninstalled", async (c) => {
+    const token = extractBearerToken(c.req.header("Authorization"));
+    if (!token) {
+      return c.json({ error: "Missing Authorization Bearer token" }, 401);
+    }
+
+    let body: Partial<TrmnlUninstallWebhookBody> = {};
+    try {
+      body = await c.req.json<Partial<TrmnlUninstallWebhookBody>>();
+    } catch {
+      // Proceed with token-based deletion even if body is malformed
+    }
+
+    await store.deleteByToken(token);
+    if (typeof body.user_uuid === "string" && body.user_uuid) {
+      await store.deleteByUuid(body.user_uuid);
+    }
+
+    return c.json({ ok: true });
+  });
+
+  return app;
+}
