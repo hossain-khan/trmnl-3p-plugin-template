@@ -26,15 +26,27 @@ export interface PluginInstallation {
   accessToken: string;
   userUuid: string | null;
   pluginSettingId: number | null;
+  trmnlUserId: number | null;
+  fullName: string | null;
   /** Stored only for optional greeting; email is intentionally not persisted by default */
   firstName: string | null;
+  lastName: string | null;
+  /** Indicates TRMNL included an email in the install webhook (value is not stored) */
+  emailReceived: boolean;
   locale: string;
+  timeZoneLabel: string | null;
   timeZoneIana: string;
   utcOffset: number;
   preferences: UserPreferences;
   installedAt: string;
   updatedAt: string;
   lastSeenAt: string;
+}
+
+export interface LastMarkupCapture {
+  receivedAt: string;
+  userUuid?: string;
+  trmnl: TrmnlMarkupMetadata;
 }
 
 export interface TrmnlInstallWebhookBody {

@@ -58,8 +58,13 @@ function buildDevInstallation(token: string, nowIso: string): PluginInstallation
     accessToken: token,
     userUuid: "00000000-0000-4000-8000-000000000000",
     pluginSettingId: 0,
+    trmnlUserId: 0,
+    fullName: "Local Developer",
     firstName: "Developer",
+    lastName: null,
+    emailReceived: false,
     locale: "en",
+    timeZoneLabel: "UTC",
     timeZoneIana: "UTC",
     utcOffset: 0,
     preferences: { ...DEFAULT_PREFERENCES },
@@ -150,8 +155,13 @@ export function createApp(deps: AppDependencies): Hono {
         accessToken,
         userUuid: null,
         pluginSettingId: null,
+        trmnlUserId: null,
+        fullName: null,
         firstName: null,
+        lastName: null,
+        emailReceived: false,
         locale: "en",
+        timeZoneLabel: null,
         timeZoneIana: "UTC",
         utcOffset: 0,
         preferences: { ...DEFAULT_PREFERENCES },
@@ -196,9 +206,14 @@ export function createApp(deps: AppDependencies): Hono {
       userUuid: user.uuid,
       pluginSettingId:
         typeof user.plugin_setting_id === "number" ? user.plugin_setting_id : null,
-      // Data minimization: store first_name only for optional greeting; omit email
+      trmnlUserId: typeof user.id === "number" ? user.id : null,
+      fullName: typeof user.name === "string" ? user.name.trim() || null : null,
+      // Data minimization: email is intentionally not stored (only tracked as a boolean)
       firstName: typeof user.first_name === "string" ? user.first_name.trim() || null : null,
+      lastName: typeof user.last_name === "string" ? user.last_name.trim() || null : null,
+      emailReceived: typeof user.email === "string" && user.email.trim().length > 0,
       locale: typeof user.locale === "string" && user.locale ? user.locale : "en",
+      timeZoneLabel: typeof user.time_zone === "string" ? user.time_zone.trim() || null : null,
       timeZoneIana:
         typeof user.time_zone_iana === "string" && user.time_zone_iana
           ? user.time_zone_iana
@@ -315,12 +330,17 @@ export function createApp(deps: AppDependencies): Hono {
     }
 
     const now = nowMs();
-    const cachedData = await store.getCachedData(installation.userUuid ?? installation.accessToken);
+    const lookupKey = installation.userUuid ?? installation.accessToken;
+    const [cachedData, lastMarkup] = await Promise.all([
+      store.getCachedData(lookupKey),
+      store.getLastMarkup(lookupKey),
+    ]);
     const previewSnapshot = cachedData?.snapshot ?? (await fetcher(installation));
     const previewMarkup = buildMarkupResponse({
       pluginName: config.pluginName,
       installation,
       snapshot: previewSnapshot,
+      metadata: lastMarkup?.trmnl,
       nowMs: now,
     });
 
@@ -332,6 +352,7 @@ export function createApp(deps: AppDependencies): Hono {
         debug: {
           origin: new URL(c.req.url).origin,
           cachedData,
+          lastMarkup,
           mergeVariablesPreview: previewMarkup.merge_variables,
         },
       }),
@@ -404,11 +425,16 @@ export function createApp(deps: AppDependencies): Hono {
       return c.redirect(returnUrl, 302);
     }
 
-    const previewSnapshot = await fetcher(updated);
+    const lookupKey = updated.userUuid ?? updated.accessToken;
+    const [previewSnapshot, lastMarkup] = await Promise.all([
+      fetcher(updated),
+      store.getLastMarkup(lookupKey),
+    ]);
     const previewMarkup = buildMarkupResponse({
       pluginName: config.pluginName,
       installation: updated,
       snapshot: previewSnapshot,
+      metadata: lastMarkup?.trmnl,
       nowMs: nowMs(),
     });
 
@@ -421,6 +447,7 @@ export function createApp(deps: AppDependencies): Hono {
         debug: {
           origin: new URL(c.req.url).origin,
           cachedData: null,
+          lastMarkup,
           mergeVariablesPreview: previewMarkup.merge_variables,
         },
       }),
@@ -453,12 +480,20 @@ export function createApp(deps: AppDependencies): Hono {
     const rawBody = await c.req.text();
     const parsed = parseMarkupRequest(rawBody);
 
-    const { snapshot } = await loadMetricsWithCache({
-      installation,
-      store,
-      fetcher,
-      nowMs: now,
-    });
+    const lookupKey = installation.userUuid ?? installation.accessToken;
+    const [{ snapshot }] = await Promise.all([
+      loadMetricsWithCache({
+        installation,
+        store,
+        fetcher,
+        nowMs: now,
+      }),
+      store.setLastMarkup(lookupKey, {
+        receivedAt: nowIso,
+        userUuid: parsed.user_uuid,
+        trmnl: parsed.trmnl ?? {},
+      }),
+    ]);
 
     const response = buildMarkupResponse({
       pluginName: config.pluginName,

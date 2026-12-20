@@ -1,8 +1,13 @@
-import type { CachedMetricSnapshot, PluginInstallation } from "../core/trmnl/types.js";
+import type {
+  CachedMetricSnapshot,
+  LastMarkupCapture,
+  PluginInstallation,
+} from "../core/trmnl/types.js";
 
 export interface SettingsDebugContext {
   origin: string;
   cachedData: CachedMetricSnapshot | null;
+  lastMarkup: LastMarkupCapture | null;
   mergeVariablesPreview: Record<string, unknown>;
 }
 
@@ -347,8 +352,15 @@ function renderDebugInspector(
     accessToken: maskedToken,
     userUuid: installation.userUuid,
     pluginSettingId: installation.pluginSettingId,
+    trmnlUserId: installation.trmnlUserId ?? null,
+    fullName: installation.fullName ?? null,
     firstName: installation.firstName,
+    lastName: installation.lastName ?? null,
+    email: installation.emailReceived
+      ? "(received on install webhook; omitted from storage for privacy)"
+      : "(not provided)",
     locale: installation.locale,
+    timeZoneLabel: installation.timeZoneLabel ?? null,
     timeZoneIana: installation.timeZoneIana,
     utcOffset: installation.utcOffset,
     installedAt: installation.installedAt,
@@ -361,21 +373,37 @@ function renderDebugInspector(
     ? `Warm (fetched ${new Date(debug.cachedData.fetchedAt).toISOString()})`
     : "Cold (next /markup refresh will fetch & cache)";
 
-  const trmnlMarkupSample = {
-    headers: {
-      Authorization: `Bearer ${maskedToken}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    formBody: {
-      user_uuid: installation.userUuid ?? "<uuid>",
-      "trmnl[user][first_name]": installation.firstName ?? "<first_name>",
-      "trmnl[user][utc_offset]": String(installation.utcOffset),
-      "trmnl[device][width]": "800",
-      "trmnl[device][height]": "480",
-      "trmnl[device][orientation]": "landscape",
-      "trmnl[plugin_settings][instance_name]": "<instance_name>",
+  const trmnlMarkupFallback = {
+    _note: "No live POST /markup captured yet — trigger a refresh on TRMNL to populate real device/user metadata.",
+    user_uuid: installation.userUuid ?? "<uuid>",
+    trmnl: {
+      user: {
+        id: installation.trmnlUserId ?? "<id>",
+        name: installation.fullName ?? "<name>",
+        first_name: installation.firstName ?? "<first_name>",
+        last_name: installation.lastName ?? "<last_name>",
+        locale: installation.locale,
+        time_zone: installation.timeZoneLabel ?? "<time_zone>",
+        time_zone_iana: installation.timeZoneIana,
+        utc_offset: String(installation.utcOffset),
+      },
+      device: {
+        friendly_id: "<friendly_id>",
+        width: "800",
+        height: "480",
+        orientation: "landscape",
+        percent_charged: "<battery %>",
+        wifi_strength: "<wifi>",
+      },
+      system: { timestamp_utc: "<unix_ts>" },
+      plugin_settings: { instance_name: "<instance_name>" },
     },
   };
+
+  const lastMarkupPayload = debug.lastMarkup ?? trmnlMarkupFallback;
+  const lastMarkupTitle = debug.lastMarkup
+    ? `5. Live Payload from Last <code>POST /markup</code> (${escapeHtml(debug.lastMarkup.receivedAt)})`
+    : "5. Expected <code>POST /markup</code> Payload from TRMNL (awaiting first refresh)";
 
   const debugBundleJson = JSON.stringify(
     {
@@ -383,6 +411,7 @@ function renderDebugInspector(
       cache: debug.cachedData
         ? { status: "warm", fetchedAt: new Date(debug.cachedData.fetchedAt).toISOString() }
         : { status: "cold" },
+      last_markup_received: debug.lastMarkup,
       merge_variables_preview: debug.mergeVariablesPreview,
     },
     null,
@@ -470,9 +499,10 @@ function renderDebugInspector(
 
           <div class="debug-section">
             <div class="debug-section-head">
-              <h3>5. What TRMNL Sends to <code>POST /markup</code></h3>
+              <h3>${lastMarkupTitle}</h3>
             </div>
-            <pre class="debug-pre">${escapeHtml(JSON.stringify(trmnlMarkupSample, null, 2))}</pre>
+            <p class="hint" style="margin:0 0 0.45rem;">Parsed from TRMNL's form-encoded <code>trmnl[...]</code> bracket params (includes <code>user</code>, <code>device</code>, <code>system</code>, and <code>plugin_settings</code>).</p>
+            <pre class="debug-pre">${escapeHtml(JSON.stringify(lastMarkupPayload, null, 2))}</pre>
           </div>
         </div>
       </div>

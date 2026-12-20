@@ -1,9 +1,15 @@
 import type { PluginStore } from "../../core/store.js";
-import type { CachedMetricSnapshot, PluginInstallation } from "../../core/trmnl/types.js";
+import type {
+  CachedMetricSnapshot,
+  LastMarkupCapture,
+  PluginInstallation,
+} from "../../core/trmnl/types.js";
 
 const TOKEN_PREFIX = "install:token:";
 const UUID_PREFIX = "install:uuid:";
 const CACHE_PREFIX = "cache:data:";
+const LAST_MARKUP_PREFIX = "debug:last_markup:";
+const LAST_MARKUP_TTL_SECONDS = 24 * 60 * 60; // 24 hours
 
 /**
  * Cloudflare Workers KV implementation of `PluginStore`.
@@ -44,14 +50,18 @@ export class CloudflareKvStore implements PluginStore {
 
   async deleteByToken(accessToken: string): Promise<void> {
     const existing = await this.getByToken(accessToken);
-    const ops: Promise<void>[] = [this.kv.delete(`${TOKEN_PREFIX}${accessToken}`)];
+    const ops: Promise<void>[] = [
+      this.kv.delete(`${TOKEN_PREFIX}${accessToken}`),
+      this.kv.delete(`${CACHE_PREFIX}${accessToken}`),
+      this.kv.delete(`${LAST_MARKUP_PREFIX}${accessToken}`),
+    ];
     if (existing?.userUuid) {
       ops.push(
         this.kv.delete(`${UUID_PREFIX}${existing.userUuid}`),
         this.kv.delete(`${CACHE_PREFIX}${existing.userUuid}`),
+        this.kv.delete(`${LAST_MARKUP_PREFIX}${existing.userUuid}`),
       );
     }
-    ops.push(this.kv.delete(`${CACHE_PREFIX}${accessToken}`));
     await Promise.all(ops);
   }
 
@@ -60,11 +70,13 @@ export class CloudflareKvStore implements PluginStore {
     const ops: Promise<void>[] = [
       this.kv.delete(`${UUID_PREFIX}${userUuid}`),
       this.kv.delete(`${CACHE_PREFIX}${userUuid}`),
+      this.kv.delete(`${LAST_MARKUP_PREFIX}${userUuid}`),
     ];
     if (existing?.accessToken) {
       ops.push(
         this.kv.delete(`${TOKEN_PREFIX}${existing.accessToken}`),
         this.kv.delete(`${CACHE_PREFIX}${existing.accessToken}`),
+        this.kv.delete(`${LAST_MARKUP_PREFIX}${existing.accessToken}`),
       );
     }
     await Promise.all(ops);
@@ -89,5 +101,15 @@ export class CloudflareKvStore implements PluginStore {
 
   async deleteCachedData(userUuid: string): Promise<void> {
     await this.kv.delete(`${CACHE_PREFIX}${userUuid}`);
+  }
+
+  async getLastMarkup(userUuid: string): Promise<LastMarkupCapture | null> {
+    return this.kv.get<LastMarkupCapture>(`${LAST_MARKUP_PREFIX}${userUuid}`, "json");
+  }
+
+  async setLastMarkup(userUuid: string, capture: LastMarkupCapture): Promise<void> {
+    await this.kv.put(`${LAST_MARKUP_PREFIX}${userUuid}`, JSON.stringify(capture), {
+      expirationTtl: LAST_MARKUP_TTL_SECONDS,
+    });
   }
 }

@@ -1,4 +1,8 @@
-import type { CachedMetricSnapshot, PluginInstallation } from "./trmnl/types.js";
+import type {
+  CachedMetricSnapshot,
+  LastMarkupCapture,
+  PluginInstallation,
+} from "./trmnl/types.js";
 
 /**
  * Platform-agnostic persistence layer for TRMNL Third Party plugin installations.
@@ -19,6 +23,8 @@ export interface PluginStore {
     ttlSeconds: number,
   ): Promise<void>;
   deleteCachedData(userUuid: string): Promise<void>;
+  getLastMarkup(userUuid: string): Promise<LastMarkupCapture | null>;
+  setLastMarkup(userUuid: string, capture: LastMarkupCapture): Promise<void>;
 }
 
 /**
@@ -28,6 +34,7 @@ export class MemoryPluginStore implements PluginStore {
   private readonly byToken = new Map<string, PluginInstallation>();
   private readonly tokenByUuid = new Map<string, string>();
   private readonly cache = new Map<string, { value: CachedMetricSnapshot; expiresAt: number }>();
+  private readonly lastMarkup = new Map<string, LastMarkupCapture>();
 
   async saveByToken(installation: PluginInstallation): Promise<void> {
     const copy = structuredClone(installation);
@@ -53,7 +60,9 @@ export class MemoryPluginStore implements PluginStore {
     if (existing?.userUuid) {
       this.tokenByUuid.delete(existing.userUuid);
       this.cache.delete(existing.userUuid);
+      this.lastMarkup.delete(existing.userUuid);
     }
+    this.lastMarkup.delete(accessToken);
     this.byToken.delete(accessToken);
   }
 
@@ -61,7 +70,9 @@ export class MemoryPluginStore implements PluginStore {
     const token = this.tokenByUuid.get(userUuid);
     this.tokenByUuid.delete(userUuid);
     this.cache.delete(userUuid);
+    this.lastMarkup.delete(userUuid);
     if (token) {
+      this.lastMarkup.delete(token);
       this.byToken.delete(token);
     }
   }
@@ -90,5 +101,14 @@ export class MemoryPluginStore implements PluginStore {
 
   async deleteCachedData(userUuid: string): Promise<void> {
     this.cache.delete(userUuid);
+  }
+
+  async getLastMarkup(userUuid: string): Promise<LastMarkupCapture | null> {
+    const found = this.lastMarkup.get(userUuid);
+    return found ? structuredClone(found) : null;
+  }
+
+  async setLastMarkup(userUuid: string, capture: LastMarkupCapture): Promise<void> {
+    this.lastMarkup.set(userUuid, structuredClone(capture));
   }
 }

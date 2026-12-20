@@ -98,6 +98,10 @@ describe("TRMNL Third Party plugin full lifecycle", () => {
     expect(webhookRes.status).toBe(200);
     const saved = await store.getByUuid(uuid);
     expect(saved?.firstName).toBe("Ronak");
+    expect(saved?.fullName).toBe("Ronak J");
+    expect(saved?.lastName).toBe("J");
+    expect(saved?.trmnlUserId).toBe(5678);
+    expect(saved?.emailReceived).toBe(true);
     expect(saved?.pluginSettingId).toBe(1234);
     expect(JSON.stringify(saved)).not.toContain("ronak@trmnl.com");
 
@@ -199,6 +203,10 @@ describe("TRMNL Third Party plugin full lifecycle", () => {
     });
     expect(markupRes2.status).toBe(200);
     expect(fetcher).toHaveBeenCalledTimes(1);
+
+    const lastMarkup = await store.getLastMarkup(uuid);
+    expect(lastMarkup?.trmnl.device?.width).toBe("800");
+    expect(lastMarkup?.trmnl.plugin_settings?.instance_name).toBe("My Instance");
 
     // 6. POST /webhook/uninstalled: deletes all user data idempotently
     const uninstallRes = await app.request("/webhook/uninstalled", {
