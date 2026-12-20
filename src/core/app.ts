@@ -53,6 +53,41 @@ function isSafeRedirectUrl(rawUrl: string): boolean {
   }
 }
 
+function maskBearerHeader(header: string): string {
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  if (!match?.[1]) return "••••";
+  const tok = match[1].trim();
+  if (tok.length <= 10) return "Bearer ••••••••";
+  return `Bearer ${tok.slice(0, 4)}••••${tok.slice(-4)}`;
+}
+
+const CAPTURED_HEADER_ALLOWLIST = new Set([
+  "authorization",
+  "content-type",
+  "content-length",
+  "accept",
+  "user-agent",
+  "host",
+]);
+
+function captureSafeHeaders(req: Request): Record<string, string> {
+  const out: Record<string, string> = {};
+  req.headers.forEach((value, key) => {
+    const lower = key.toLowerCase();
+    if (!CAPTURED_HEADER_ALLOWLIST.has(lower)) return;
+    out[lower] = lower === "authorization" ? maskBearerHeader(value) : value;
+  });
+  return out;
+}
+
+function captureRawFormParams(rawBody: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of new URLSearchParams(rawBody).entries()) {
+    out[k] = v;
+  }
+  return out;
+}
+
 function buildDevInstallation(token: string, nowIso: string): PluginInstallation {
   return {
     accessToken: token,
@@ -490,6 +525,10 @@ export function createApp(deps: AppDependencies): Hono {
       }),
       store.setLastMarkup(lookupKey, {
         receivedAt: nowIso,
+        method: c.req.method,
+        path: new URL(c.req.url).pathname,
+        headers: captureSafeHeaders(c.req.raw),
+        rawFormParams: captureRawFormParams(rawBody),
         userUuid: parsed.user_uuid,
         trmnl: parsed.trmnl ?? {},
       }),

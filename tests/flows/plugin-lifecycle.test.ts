@@ -205,6 +205,10 @@ describe("TRMNL Third Party plugin full lifecycle", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
 
     const lastMarkup = await store.getLastMarkup(uuid);
+    expect(lastMarkup?.method).toBe("POST");
+    expect(lastMarkup?.path).toBe("/markup");
+    expect(lastMarkup?.headers.authorization).toBe("Bearer tok_••••nt_1");
+    expect(lastMarkup?.rawFormParams["trmnl[device][width]"]).toBe("800");
     expect(lastMarkup?.trmnl.device?.width).toBe("800");
     expect(lastMarkup?.trmnl.plugin_settings?.instance_name).toBe("My Instance");
 

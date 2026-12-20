@@ -374,8 +374,21 @@ function renderDebugInspector(
     : "Cold (next /markup refresh will fetch & cache)";
 
   const trmnlMarkupFallback = {
-    _note: "No live POST /markup captured yet — trigger a refresh on TRMNL to populate real device/user metadata.",
-    user_uuid: installation.userUuid ?? "<uuid>",
+    _note: "No live POST /markup captured yet — trigger a refresh on TRMNL to capture the real incoming request.",
+    method: "POST",
+    path: "/markup",
+    headers: {
+      authorization: `Bearer ${maskedToken}`,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    rawFormParams: {
+      user_uuid: installation.userUuid ?? "<uuid>",
+      "trmnl[device][width]": "800",
+      "trmnl[device][height]": "480",
+      "trmnl[device][orientation]": "landscape",
+      "trmnl[plugin_settings][instance_name]": "<instance_name>",
+    },
+    userUuid: installation.userUuid ?? "<uuid>",
     trmnl: {
       user: {
         id: installation.trmnlUserId ?? "<id>",

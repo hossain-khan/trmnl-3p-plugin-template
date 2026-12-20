@@ -45,6 +45,12 @@ export interface PluginInstallation {
 
 export interface LastMarkupCapture {
   receivedAt: string;
+  method: string;
+  path: string;
+  /** Sanitized request headers (Authorization Bearer token is masked) */
+  headers: Record<string, string>;
+  /** Exact flat form-encoded key/value pairs received from TRMNL */
+  rawFormParams: Record<string, string>;
   userUuid?: string;
   trmnl: TrmnlMarkupMetadata;
 }
