@@ -32,6 +32,7 @@ Whenever you modify files in `src/`, `tests/`, or `.trmnlp.yml`, run this verifi
    # Runs: ./bin/trmnlp test --report report
    ```
    Tests all 4 layouts (`full`, `half_horizontal`, `half_vertical`, `quadrant`) across `og_png`, `og_bwry`, `v2`, and `frame` (landscape + portrait, dark mode, long strings, and 3P preference states).
+   - **Keep visual test mocks in sync**: `tests/plugin_spec.rb` mocks `POST /markup` in-process so CI runs without Wrangler. Whenever you add, rename, or change `merge_variables` in `src/core/render.ts` or `src/core/data.ts` (or add new user preferences in `src/core/trmnl/types.ts`), update `markup_mocks` and the `data variation scenarios` in `tests/plugin_spec.rb` with matching sample & edge-case values so visual tests cover them too.
 
 3. **Persistent Visual Layout Audit (`docs/layout-audit/`)**:
    ```bash
@@ -39,6 +40,7 @@ Whenever you modify files in `src/`, `tests/`, or `.trmnlp.yml`, run this verifi
    npm run layout:sheets    # Optional: tile 4 views per device/orientation into _build/contact-sheets/
    npm run layout:audit     # Validate 100% coverage in layout-render-assessments.json & regenerate HTML report
    ```
+   - When cloning this template for a new plugin, replace the starter `Devel TRMNL 3P` metadata, `variations`, `findings`, and `renderings` in `docs/layout-audit/layout-render-assessments.json` with your new plugin's visual audit.
 
 ## 3. Non-Negotiable TRMNL Third Party Server Rules
 
