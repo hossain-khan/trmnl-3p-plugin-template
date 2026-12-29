@@ -27,6 +27,7 @@ import {
 import {
   renderDocsPage,
   renderErrorPage,
+  renderHomePage,
   renderSettingsPage,
   renderSupportPage,
 } from "../ui/pages.js";
@@ -127,13 +128,13 @@ export function createApp(deps: AppDependencies): Hono {
   const app = new Hono();
 
   app.get("/", (c) =>
-    c.json({
-      plugin: config.pluginName,
-      description: config.pluginDescription,
-      docs: "/docs",
-      support: "/support",
-      health: "/health",
-    }),
+    c.html(
+      renderHomePage({
+        pluginName: config.pluginName,
+        pluginDescription: config.pluginDescription,
+        trmnlBaseUrl: config.trmnlBaseUrl,
+      }),
+    ),
   );
 
   app.get("/health", (c) => c.json({ ok: true }));

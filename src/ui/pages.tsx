@@ -172,6 +172,92 @@ export function SettingsPage({
   );
 }
 
+export interface HomePageProps {
+  pluginName: string;
+  pluginDescription: string;
+  trmnlBaseUrl: string;
+}
+
+export function HomePage({ pluginName, pluginDescription, trmnlBaseUrl }: HomePageProps) {
+  const base = trmnlBaseUrl.replace(/\/+$/, "");
+
+  return (
+    <Layout title={pluginName}>
+      <h1>{pluginName}</h1>
+      <p class="muted">{pluginDescription}</p>
+
+      <div class="card">
+        <h2>About This TRMNL Plugin</h2>
+        <p>
+          This is a <strong>TRMNL Third Party (OAuth2)</strong> plugin powered by Cloudflare Workers
+          and Hono. It delivers live, customizable e-ink screens across all four TRMNL playlist
+          layouts (Full, Half Horizontal, Half Vertical, and Quadrant).
+        </p>
+
+        <h2>Highlights</h2>
+        <ul>
+          <li>
+            <strong>All 4 TRMNL Layouts</strong>: Built with TRMNL Framework 3.4 for crisp rendering
+            on OG, TRMNL X, Frame, and BYOD displays.
+          </li>
+          <li>
+            <strong>Per-Instance Settings</strong>: Customize your title, status note, units,
+            greeting, and cache window directly from TRMNL&apos;s <strong>Configure</strong>{" "}
+            button.
+          </li>
+          <li>
+            <strong>Fast &amp; Privacy-First</strong>: Server-side Workers KV caching keeps screen
+            refreshes fast, email addresses are never stored, and uninstalling removes all user
+            data.
+          </li>
+        </ul>
+
+        <h2>Public Endpoints</h2>
+        <dl class="kv-list">
+          <dt>Setup Guide</dt>
+          <dd>
+            <a href="/docs">
+              <code>/docs</code>
+            </a>{" "}
+            &mdash; Installation, preferences, and privacy details
+          </dd>
+          <dt>Support</dt>
+          <dd>
+            <a href="/support">
+              <code>/support</code>
+            </a>{" "}
+            &mdash; FAQ, troubleshooting, and contact channels
+          </dd>
+          <dt>Service Health</dt>
+          <dd>
+            <a href="/health">
+              <code>/health</code>
+            </a>{" "}
+            &mdash; JSON uptime check
+          </dd>
+        </dl>
+
+        <div class="actions">
+          <a class="btn btn-primary" href="/docs">
+            Setup Guide
+          </a>
+          <a class="btn btn-secondary" href="/support">
+            Support
+          </a>
+          <a class="btn btn-secondary" href={`${base}/plugins`}>
+            Open TRMNL Marketplace
+          </a>
+        </div>
+      </div>
+
+      <p class="meta-footer">
+        <a href="/docs">Setup &amp; Privacy Guide</a> &middot; <a href="/support">Support</a>{" "}
+        &middot; <a href="/health">Health Check</a>
+      </p>
+    </Layout>
+  );
+}
+
 export interface DocsPageProps {
   pluginName: string;
   pluginDescription: string;
@@ -366,6 +452,10 @@ export function ErrorPage({ pluginName, title, message, trmnlBaseUrl }: ErrorPag
       </div>
     </Layout>
   );
+}
+
+export function renderHomePage(props: HomePageProps) {
+  return <HomePage {...props} />;
 }
 
 export function renderSettingsPage(props: SettingsPageProps) {
