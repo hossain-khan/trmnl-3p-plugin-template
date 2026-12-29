@@ -139,6 +139,7 @@ describe("TRMNL Third Party plugin full lifecycle", () => {
       method: "POST",
       headers: {
         Cookie: cookiePair,
+        Origin: "http://localhost",
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: new URLSearchParams({
@@ -298,5 +299,201 @@ describe("TRMNL Third Party plugin full lifecycle", () => {
     const html = await res.text();
     expect(html).not.toContain('<script>alert("xss")</script>');
     expect(html).toContain("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;");
+  });
+
+  it("rejects open redirect callback URLs on GET /install", async () => {
+    const store = new MemoryPluginStore();
+    const mockFetch = vi.fn() as unknown as typeof fetch;
+    const app = createApp({
+      config: TEST_CONFIG,
+      store,
+      fetchImpl: mockFetch,
+    });
+
+    const evilCallback = "https://evil.example.com/phish?code=code_123";
+    const res = await app.request(
+      `/install?code=code_123&installation_callback_url=${encodeURIComponent(evilCallback)}`,
+    );
+    expect(res.status).toBe(400);
+    // Token exchange must not even be attempted for an untrusted callback origin
+    expect(mockFetch).not.toHaveBeenCalled();
+
+    // Scheme downgrade to http:// on trmnl.com must also be rejected
+    const downgradeRes = await app.request(
+      `/install?code=code_123&installation_callback_url=${encodeURIComponent("http://trmnl.com/plugin_settings/new")}`,
+    );
+    expect(downgradeRes.status).toBe(400);
+  });
+
+  it("rejects unknown tokens and UUID rebinding on POST /webhook/installed", async () => {
+    const store = new MemoryPluginStore();
+    const app = createApp({
+      config: TEST_CONFIG,
+      store,
+    });
+
+    // Unknown Bearer token is rejected (prevents KV spam & UUID hijacking)
+    const unknownRes = await app.request("/webhook/installed", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer tok_never_issued",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        user: { uuid: "victim-uuid-1", plugin_setting_id: 1 },
+      }),
+    });
+    expect(unknownRes.status).toBe(401);
+    expect(await store.getByUuid("victim-uuid-1")).toBeNull();
+
+    // Seed an installed token bound to uuid-1
+    await store.saveByToken({
+      accessToken: "tok_existing_1",
+      userUuid: "uuid-1",
+      pluginSettingId: 10,
+      trmnlUserId: 1,
+      fullName: "User One",
+      firstName: "User",
+      lastName: "One",
+      emailReceived: false,
+      locale: "en",
+      timeZoneLabel: "UTC",
+      timeZoneIana: "UTC",
+      utcOffset: 0,
+      preferences: {
+        customTitle: "",
+        statusNote: "",
+        metricUnit: "",
+        cacheTtlMinutes: 5,
+        showDetails: true,
+        showGreeting: false,
+      },
+      installedAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      lastSeenAt: "2026-01-01T00:00:00.000Z",
+    });
+
+    // Attempting to rebind the same token to a different uuid fails with 409
+    const rebindRes = await app.request("/webhook/installed", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer tok_existing_1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        user: { uuid: "uuid-2", plugin_setting_id: 20 },
+      }),
+    });
+    expect(rebindRes.status).toBe(409);
+
+    // Idempotent re-delivery for the same uuid succeeds
+    const idempotentRes = await app.request("/webhook/installed", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer tok_existing_1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        user: { uuid: "uuid-1", plugin_setting_id: 10, first_name: "Updated" },
+      }),
+    });
+    expect(idempotentRes.status).toBe(200);
+    expect((await store.getByUuid("uuid-1"))?.firstName).toBe("Updated");
+  });
+
+  it("enforces security headers, no-store caching, CSP nonce, and CSRF on /settings", async () => {
+    const { publicKey, privateKey } = await createTestKeys();
+    const store = new MemoryPluginStore();
+    const uuid = "csrf-test-uuid";
+    await store.saveByToken({
+      accessToken: "tok_csrf_1",
+      userUuid: uuid,
+      pluginSettingId: 42,
+      trmnlUserId: 1,
+      fullName: "Test User",
+      firstName: "Test",
+      lastName: "User",
+      emailReceived: false,
+      locale: "en",
+      timeZoneLabel: "UTC",
+      timeZoneIana: "UTC",
+      utcOffset: 0,
+      preferences: {
+        customTitle: "",
+        statusNote: "",
+        metricUnit: "",
+        cacheTtlMinutes: 5,
+        showDetails: true,
+        showGreeting: false,
+      },
+      installedAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      lastSeenAt: "2026-01-01T00:00:00.000Z",
+    });
+
+    const app = createApp({
+      config: TEST_CONFIG,
+      store,
+      jwks: publicKey,
+    });
+
+    const jwt = await signManagementJwt(privateKey, {
+      sub: uuid,
+      aud: TEST_CONFIG.clientId,
+    });
+    const manageRes = await app.request(`/manage?uuid=${uuid}&jwt=${jwt}`);
+    expect(manageRes.status).toBe(302);
+    expect(manageRes.headers.get("cache-control")).toBe("no-store");
+    expect(manageRes.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(manageRes.headers.get("x-frame-options")).toBe("DENY");
+    expect(manageRes.headers.get("x-content-type-options")).toBe("nosniff");
+
+    const cookiePair = manageRes.headers.get("set-cookie")!.split(";")[0]!;
+    const settingsGetRes = await app.request("/settings", {
+      headers: { Cookie: cookiePair },
+    });
+    expect(settingsGetRes.status).toBe(200);
+    expect(settingsGetRes.headers.get("cache-control")).toBe("no-store");
+    const csp = settingsGetRes.headers.get("content-security-policy") ?? "";
+    const nonceMatch = /'nonce-([^']+)'/.exec(csp);
+    expect(nonceMatch?.[1]).toBeTruthy();
+    const settingsHtml = await settingsGetRes.text();
+    expect(settingsHtml).toContain(`<script nonce="${nonceMatch![1]}">`);
+
+    // Cross-site POST to /settings is blocked by CSRF middleware
+    const crossOriginPost = await app.request("/settings", {
+      method: "POST",
+      headers: {
+        Cookie: cookiePair,
+        Origin: "https://evil.example.com",
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({ custom_title: "Hacked" }).toString(),
+    });
+    expect(crossOriginPost.status).toBe(403);
+
+    // Missing Origin and Sec-Fetch-Site is also blocked
+    const noOriginPost = await app.request("/settings", {
+      method: "POST",
+      headers: {
+        Cookie: cookiePair,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({ custom_title: "Hacked" }).toString(),
+    });
+    expect(noOriginPost.status).toBe(403);
+
+    // Same-origin Sec-Fetch-Site is allowed
+    const sameOriginPost = await app.request("/settings", {
+      method: "POST",
+      headers: {
+        Cookie: cookiePair,
+        "Sec-Fetch-Site": "same-origin",
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({ custom_title: "Safe Title", return_to_trmnl: "false" }).toString(),
+    });
+    expect(sameOriginPost.status).toBe(200);
+    expect((await store.getByUuid(uuid))?.preferences.customTitle).toBe("Safe Title");
   });
 });

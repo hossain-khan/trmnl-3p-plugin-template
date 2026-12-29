@@ -18,6 +18,7 @@ export interface SettingsPageProps {
   installation: PluginInstallation;
   saved?: boolean;
   debug?: SettingsDebugContext;
+  nonce?: string;
 }
 
 export function SettingsPage({
@@ -26,6 +27,7 @@ export function SettingsPage({
   installation,
   saved,
   debug,
+  nonce,
 }: SettingsPageProps) {
   const { preferences, firstName, pluginSettingId, userUuid, timeZoneIana } = installation;
   const base = trmnlBaseUrl.replace(/\/+$/, "");
@@ -162,7 +164,7 @@ export function SettingsPage({
         </div>
       </form>
 
-      {debug && <DebugInspector installation={installation} debug={debug} />}
+      {debug && <DebugInspector installation={installation} debug={debug} nonce={nonce} />}
 
       <p class="meta-footer">
         Instance UUID: <code>{userUuid ?? "pending"}</code> &middot;{" "}
