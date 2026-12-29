@@ -4,8 +4,7 @@
 
 Open [`src/core/data.ts`](src/core/data.ts) and replace `defaultMetricFetcher` with your own upstream API call or database query.
 
-- `loadMetricsWithCache` automatically caches the returned `MetricSnapshot` in Cloudflare Workers KV according to the user's `cacheTtlMinutes` preference.
-- Keep upstream fetch timeouts short (e.g. `AbortSignal.timeout(5000)`) so your Worker always answers well inside TRMNL's **10-second** `/markup` timeout.
+- `loadMetricsWithCache` automatically caches the returned `MetricSnapshot` in Cloudflare Workers KV according to the user's `cacheTtlMinutes` preference, enforces a **7-second** upstream fetch timeout, and falls back to stale cached data (or a clean `has_data: false` error state) on failures so `/markup` stays well inside TRMNL's **10-second** timeout.
 
 ## 2. Add or Modify User Preferences
 
@@ -17,7 +16,7 @@ Open [`src/core/data.ts`](src/core/data.ts) and replace `defaultMetricFetcher` w
 ## 3. Customize the 4 Liquid Views
 
 Edit the TRMNL Framework 3.4 templates in [`src/views/`](src/views/):
-- `shared.liquid` — Shared partials (`error_state`, `metric_item`, `status_badge`, `progress_bar`, `title_bar`, `smart_list`, `dithered_image`) and inline SVG icon.
+- `shared.liquid` — Shared partials (`error_state`, `metric_item`, `status_badge`, `dev_device_badge`, `progress_bar`, `title_bar`, `smart_list`, `dithered_image`) and inline SVG icon. Remove the development-only `dev_device_badge` partial (and `buildDevDeviceInfo` in `src/core/render.ts`) before publishing your production plugin.
 - `full.liquid` (800×480 OG / 1040×780 X)
 - `half_horizontal.liquid` (800×240)
 - `half_vertical.liquid` (400×480)

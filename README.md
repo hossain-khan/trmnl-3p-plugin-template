@@ -15,8 +15,10 @@ A production-ready starter template for building **TRMNL Third Party (OAuth2) Pl
   - `GET /`, `GET /docs`, & `GET /support` — Public landing page, hosted Knowledge Base / Setup Guide (required by TRMNL's Plugin Creation form), and demo Support page built with `hono/jsx`
 - **3P-Unique Demo Features**:
   - Hosted per-user **Preferences UI** (custom title, personal focus/status note, metric unit suffix, details toggle, optional first-name greeting, and server-side cache TTL)
-  - Collapsible **TRMNL 3P Flow & Live Data Inspector** on `/settings` showing Workers KV keys, PII-minimized profile data, live `merge_variables`, and the exact sanitized `POST /markup` headers + `trmnl[...]` payload from the last refresh (toggle off with `SHOW_DEBUG_INSPECTOR = "false"` before public launch)
-  - Server-side **Workers KV caching** to stay fast under TRMNL's 10-second timeout and keep upstream API costs low
+  - Collapsible **TRMNL 3P Flow & Live Data Inspector** on `/settings` showing Workers KV keys, PII-minimized profile data, live `merge_variables`, and the exact sanitized `POST /markup` headers + `trmnl[...]` payload from the last refresh (opt-in via `SHOW_DEBUG_INSPECTOR = "true"`; set to `"false"` before public launch to also skip debug KV writes)
+  - Development-only **device specs badge** (`width x height · orientation · bit-depth`) rendered across all 4 layouts via `dev_device_badge` so developers can verify device metadata on real hardware (remove before publishing)
+  - Server-side **Workers KV caching** with 7-second fetch timeout and stale-cache / `has_data: false` fallback to stay resilient under TRMNL's 10-second timeout
+  - **Security hardening out of the box**: Hono `secureHeaders()` with per-request CSP nonce, `Cache-Control: no-store` on `/manage` & `/settings`, CSRF protection on `/settings`, origin-verified `/install` redirects, and verified Bearer tokens on `/webhook/installed`
 - **Platform-Agnostic Core**: All TRMNL protocol logic lives in `src/core/` behind a `PluginStore` interface, so adding a Vercel / Upstash Redis or Node adapter is a thin wrapper.
 - **TRMNL Framework 3.4 Views & Visual QA**: Reuses the 4 responsive Liquid views (`src/views/`), `scripts/check-markup.ts`, `trmnlp` native `third_party:` preview & headless Firefox testing, and the persistent `docs/layout-audit/` workflow.
 
@@ -41,7 +43,7 @@ npm run validate
 # Terminal 1: start the Cloudflare Worker on http://localhost:8787
 npm run dev
 
-# Terminal 2: smoke-test /health, /docs, and /markup
+# Terminal 2: smoke-test /health, /docs, /support, and /markup
 npm run simulate
 
 # Or preview all 4 layouts visually in TRMNL's local preview server:
@@ -95,7 +97,7 @@ See [`docs/GOING_LIVE.md`](docs/GOING_LIVE.md) for the complete publishing check
 trmnl-3p-plugin-template/
 ├── src/
 │   ├── core/
-│   │   ├── app.ts                    # Hono routes (install, webhooks, manage, settings, markup, docs)
+│   │   ├── app.ts                    # Hono routes (/, install, webhooks, manage, settings, markup, docs, support)
 │   │   ├── data.ts                   # Pluggable metric fetcher + per-user KV cache
 │   │   ├── render.ts                 # Composes shared + 4 layouts & computes merge_variables
 │   │   ├── store.ts                  # PluginStore interface + MemoryPluginStore
@@ -112,7 +114,7 @@ trmnl-3p-plugin-template/
 │   ├── check-markup.ts               # Framework 3.4 & 3P Liquid linter
 │   ├── register-print.ts             # Prints exact URLs for https://trmnl.com/plugins/my/new
 │   ├── simulate-trmnl.ts             # Local smoke test against wrangler dev
-│   └── generate-layout-*.{js,py}     # Visual gallery & layout audit report generators
+│   └── generate-layout-*.{cjs,py}    # Visual gallery & layout audit report generators
 ├── docs/
 │   ├── GOING_LIVE.md                 # Registration, E2E verification, privacy & review email template
 │   └── layout-audit/                 # Persistent visual layout audit JSON + HTML report
