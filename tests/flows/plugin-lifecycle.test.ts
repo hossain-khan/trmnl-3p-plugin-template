@@ -254,14 +254,39 @@ describe("TRMNL Third Party plugin full lifecycle", () => {
     expect(res.status).toBe(403);
   });
 
-  it("serves /docs Knowledge Base and /health", async () => {
+  it("serves /docs Knowledge Base, /support demo page, and /health", async () => {
     const app = createApp({
       config: TEST_CONFIG,
       store: new MemoryPluginStore(),
     });
     expect((await app.request("/health")).status).toBe(200);
+
     const docsRes = await app.request("/docs");
     expect(docsRes.status).toBe(200);
-    expect(await docsRes.text()).toContain("Setup Guide");
+    const docsHtml = await docsRes.text();
+    expect(docsHtml).toContain("<!doctype html>");
+    expect(docsHtml).toContain("Setup Guide");
+
+    const supportRes = await app.request("/support");
+    expect(supportRes.status).toBe(200);
+    const supportHtml = await supportRes.text();
+    expect(supportHtml).toContain("<!doctype html>");
+    expect(supportHtml).toContain("Support");
+    expect(supportHtml).toContain("support@example.invalid");
+  });
+
+  it("auto-escapes untrusted strings in hono/jsx pages", async () => {
+    const app = createApp({
+      config: {
+        ...TEST_CONFIG,
+        pluginName: '<script>alert("xss")</script>',
+      },
+      store: new MemoryPluginStore(),
+    });
+    const res = await app.request("/support");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).not.toContain('<script>alert("xss")</script>');
+    expect(html).toContain("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;");
   });
 });

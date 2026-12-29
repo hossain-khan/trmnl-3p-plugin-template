@@ -2,6 +2,10 @@ import { defineConfig } from "vitest/config";
 import fs from "node:fs";
 
 export default defineConfig({
+  esbuild: {
+    jsx: "automatic",
+    jsxImportSource: "hono/jsx",
+  },
   plugins: [
     {
       name: "liquid-raw-loader",

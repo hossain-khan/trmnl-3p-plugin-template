@@ -10,7 +10,7 @@ Open [`src/core/data.ts`](src/core/data.ts) and replace `defaultMetricFetcher` w
 ## 2. Add or Modify User Preferences
 
 1. Update `UserPreferences` and `DEFAULT_PREFERENCES` in [`src/core/trmnl/types.ts`](src/core/trmnl/types.ts).
-2. Add form inputs in `renderSettingsPage` in [`src/ui/pages.ts`](src/ui/pages.ts).
+2. Add form inputs in `SettingsPage` in [`src/ui/pages.tsx`](src/ui/pages.tsx) (or add new `hono/jsx` pages alongside `DocsPage` and `SupportPage`).
 3. Parse and validate the new form fields in `POST /settings` inside [`src/core/app.ts`](src/core/app.ts).
 4. Map the new preferences into `merge_variables` in [`src/core/render.ts`](src/core/render.ts).
 
