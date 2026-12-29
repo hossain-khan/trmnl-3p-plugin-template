@@ -165,6 +165,8 @@ describe("TRMNL Third Party plugin full lifecycle", () => {
       "trmnl[user][utc_offset]": "-28800",
       "trmnl[device][width]": "800",
       "trmnl[device][height]": "480",
+      "trmnl[device][orientation]": "landscape",
+      "trmnl[device][bit_depth]": "1",
       "trmnl[plugin_settings][instance_name]": "My Instance",
     }).toString();
 
@@ -192,6 +194,11 @@ describe("TRMNL Third Party plugin full lifecycle", () => {
     expect(markupJson.merge_variables.value).toBe("42%");
     expect(markupJson.merge_variables.status_description).toBe("Focusing on Q4 launch");
     expect(markupJson.merge_variables.is_frame).toBe(false);
+    expect(markupJson.merge_variables.device_width).toBe(800);
+    expect(markupJson.merge_variables.device_height).toBe(480);
+    expect(markupJson.merge_variables.device_orientation).toBe("landscape");
+    expect(markupJson.merge_variables.device_bit_depth).toBe(1);
+    expect(markupJson.merge_variables.dev_device_info).toBe("800x480 · landscape · 1-bit");
     expect(fetcher).toHaveBeenCalledTimes(1);
 
     // Second markup call hits server-side cache (still 1 fetcher call)

@@ -23,9 +23,13 @@
   {% assign hero_val = value | default: "42" | append: "" %}
   {% assign hero_len = hero_val | size %}
 
-  {% comment %} Top Hero Section: Primary Value + Status Badge {% endcomment %}
+  {% comment %} Top Hero Section: Primary Value + Status Badge (+ dev-only device specs badge) {% endcomment %}
   <div class="flex flex--col flex--center gap--xsmall lg:gap--small stretch text--center w--full w--max-full w--min-0">
-    {% render "status_badge", status: status, message: status_label, is_frame: is_frame %}
+    <div class="flex flex--row flex--center flex--wrap gap--xsmall w--full w--max-full w--min-0">
+      {% render "status_badge", status: status, message: status_label, is_frame: is_frame %}
+      {% comment %} Provided for development purposes — remove before publishing {% endcomment %}
+      {% render "dev_device_badge", info: dev_device_info, is_frame: is_frame %}
+    </div>
     <span class="value {% if is_frame %}{% if hero_len > 10 %}value--xxlarge{% elsif hero_len > 5 %}value--mega{% else %}value--peta{% endif %}{% else %}{% if hero_len > 10 %}value--base md:value--large lg:value--xlarge{% elsif hero_len > 5 %}value--large md:value--xlarge lg:value--xxxlarge{% else %}value--xxlarge md:value--xxxlarge lg:value--giga{% endif %}{% endif %} value--tnums w--full w--max-full w--min-0" data-fit-value="true">
       {{ hero_val }}
     </span>

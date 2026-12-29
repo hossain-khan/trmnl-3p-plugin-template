@@ -20,7 +20,11 @@
 
   {% comment %} Primary content area - stacked vertically {% endcomment %}
   <div class="flex flex--col flex--center gap--xsmall lg:gap--small stretch text--center w--full w--max-full w--min-0">
-    {% render "status_badge", status: status, message: status_label, is_frame: is_frame %}
+    <div class="flex flex--row flex--center flex--wrap gap--xsmall w--full w--max-full w--min-0">
+      {% render "status_badge", status: status, message: status_label, is_frame: is_frame %}
+      {% comment %} Provided for development purposes — remove before publishing {% endcomment %}
+      {% render "dev_device_badge", info: dev_device_info, is_frame: is_frame %}
+    </div>
     <span class="value {% if is_frame %}{% if hero_len > 10 %}value--large{% elsif hero_len > 5 %}value--xxlarge{% else %}value--giga{% endif %}{% else %}{% if hero_len > 10 %}value--small md:value--base lg:value--large portrait:value--xsmall md:portrait:value--xsmall lg:portrait:value--small{% elsif hero_len > 5 %}value--base md:value--large lg:value--xxlarge portrait:value--small md:portrait:value--small lg:portrait:value--base{% else %}value--xlarge md:value--xxlarge lg:value--mega{% endif %}{% endif %} value--tnums w--full w--max-full w--min-0" data-fit-value="true">
       {{ hero_val }}
     </span>

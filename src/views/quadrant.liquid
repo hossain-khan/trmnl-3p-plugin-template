@@ -26,6 +26,8 @@
     <span class="label {% if is_frame %}label--xlarge{% else %}lg:label--large{% endif %}" data-clamp="2" data-clamp-lg="2" data-clamp-portrait="3" data-clamp-md-portrait="3">
       {{ title | default: "Quick Stats" }}
     </span>
+    {% comment %} Provided for development purposes — remove before publishing {% endcomment %}
+    {% render "dev_device_badge", info: dev_device_info, is_frame: is_frame %}
   </div>
 
   {% else %}
