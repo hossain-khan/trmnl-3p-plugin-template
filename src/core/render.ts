@@ -50,6 +50,37 @@ export function detectFrameDevice(metadata?: TrmnlMarkupMetadata): boolean {
 }
 
 /**
+ * DEVELOPMENT-ONLY helper: formats TRMNL's `POST /markup` device properties
+ * (`width`, `height`, `orientation`, `bit_depth`) into a compact display label
+ * (e.g. `800x480 · landscape · 1-bit`).
+ *
+ * Included in this starter template so plugin developers can inspect real
+ * device capabilities on-screen while building responsive layouts. Remove
+ * this helper and `dev_device_badge` from `src/views/` before publishing.
+ */
+export function buildDevDeviceInfo(metadata?: TrmnlMarkupMetadata): string {
+  const dev = metadata?.device;
+  if (!dev) return "";
+
+  const parts: string[] = [];
+  const width = parseNumber(dev.width);
+  const height = parseNumber(dev.height);
+  if (width && height) {
+    parts.push(`${width}x${height}`);
+  }
+  const orientation = dev.orientation?.trim();
+  if (orientation) {
+    parts.push(orientation);
+  }
+  const bitDepth = parseNumber(dev.bit_depth);
+  if (bitDepth !== undefined) {
+    parts.push(`${bitDepth}-bit`);
+  }
+
+  return parts.join(" · ");
+}
+
+/**
  * Build the TRMNL Screen Generation JSON response.
  *
  * Remember: in Third Party plugins, TRMNL's Liquid renderer ONLY exposes
@@ -89,12 +120,25 @@ export function buildMarkupResponse(params: {
     ? snapshot.metadata?.trim() || `Updated ${localTime}`
     : "";
 
+  // DEVELOPMENT-ONLY device metadata surfaced in merge_variables so template
+  // developers can inspect or branch on screen size, orientation, and bit depth.
+  const deviceWidth = parseNumber(metadata?.device?.width) ?? null;
+  const deviceHeight = parseNumber(metadata?.device?.height) ?? null;
+  const deviceOrientation = metadata?.device?.orientation?.trim() || "";
+  const deviceBitDepth = parseNumber(metadata?.device?.bit_depth) ?? null;
+  const devDeviceInfo = buildDevDeviceInfo(metadata);
+
   const mergeVariables: Record<string, unknown> = {
     ...snapshot,
     show_details: prefs.showDetails,
     resolved_title: resolvedTitle,
     resolved_instance: resolvedInstance,
     is_frame: detectFrameDevice(metadata),
+    device_width: deviceWidth,
+    device_height: deviceHeight,
+    device_orientation: deviceOrientation,
+    device_bit_depth: deviceBitDepth,
+    dev_device_info: devDeviceInfo,
   };
 
   return {

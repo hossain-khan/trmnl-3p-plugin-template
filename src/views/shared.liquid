@@ -154,9 +154,26 @@
   <span class="label label--warning {% if is_frame %}label--large{% else %}lg:label--large{% endif %}">{{ message | default: "Warning" }}</span>
 {% when 'error' %}
   <span class="label label--error {% if is_frame %}label--large{% else %}lg:label--large{% endif %}">{{ message | default: "Error" }}</span>
-{% else %}
+  {% else %}
   <span class="label label--primary {% if is_frame %}label--large{% else %}lg:label--large{% endif %}">{{ message | default: "Info" }}</span>
 {% endcase %}
+{% endtemplate %}
+
+{% comment %}
+  ============================================================================
+  DEVELOPMENT-ONLY DEVICE INFO BADGE
+  ============================================================================
+  Provided for development purposes in this starter template: renders the
+  device's reported dimensions (`width x height`), `orientation`, and
+  `bit_depth` (computed server-side from TRMNL's `POST /markup` metadata into
+  `dev_device_info`) so developers can verify how their plugin adapts on real
+  hardware. Remove this partial and its `{% render "dev_device_badge" %}`
+  calls before publishing your production plugin.
+{% endcomment %}
+{% template dev_device_badge %}
+{% if info and info != "" %}
+  <span class="label label--outline {% if is_frame %}label--base{% else %}label--small lg:label--base{% endif %} w--max-full" data-clamp="1">{{ info }}</span>
+{% endif %}
 {% endtemplate %}
 
 {% comment %}

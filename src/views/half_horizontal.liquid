@@ -33,6 +33,8 @@
       <span class="title {% if is_frame %}title--xlarge{% elsif title_len > 35 %}title--small lg:title--base{% else %}title--small lg:title--large{% endif %}" data-clamp="2" data-clamp-lg="3">
         {{ title_str }}
       </span>
+      {% comment %} Provided for development purposes — remove before publishing {% endcomment %}
+      {% render "dev_device_badge", info: dev_device_info, is_frame: is_frame %}
     </div>
 
     {% if show_details %}

@@ -19,13 +19,27 @@ RSpec.describe 'Devel TRMNL 3P' do
     JSON.parse(File.read(File.expand_path('../assets/demo/sample-data.json', __dir__)))
   end
 
-  def markup_mocks(overrides = {}, device: nil)
+  DEVICE_SPECS = {
+    'og_png' => { width: 800, height: 480, bit_depth: 1 },
+    'og_bwry' => { width: 800, height: 480, bit_depth: 2 },
+    'v2' => { width: 1040, height: 780, bit_depth: 4 },
+    'frame' => { width: 2560, height: 1440, bit_depth: 4 }
+  }.freeze
+
+  def markup_mocks(overrides = {}, device: 'og_png', orientation: 'landscape')
     is_frame = device == 'frame'
+    spec = DEVICE_SPECS.fetch(device || 'og_png', DEVICE_SPECS['og_png'])
+    dev_info = "#{spec[:width]}x#{spec[:height]} · #{orientation} · #{spec[:bit_depth]}-bit"
     vars = sample_data.merge(
       'show_details' => true,
       'resolved_title' => 'Devel TRMNL 3P',
       'resolved_instance' => sample_data['metadata'],
-      'is_frame' => is_frame
+      'is_frame' => is_frame,
+      'device_width' => spec[:width],
+      'device_height' => spec[:height],
+      'device_orientation' => orientation,
+      'device_bit_depth' => spec[:bit_depth],
+      'dev_device_info' => dev_info
     ).merge(overrides)
 
     {
@@ -190,7 +204,7 @@ RSpec.describe 'Devel TRMNL 3P' do
                   view:,
                   device:,
                   orientation:,
-                  mocks: markup_mocks(scenario[:payload], device:)
+                  mocks: markup_mocks(scenario[:payload], device:, orientation:)
                 }
                 render_opts[:palette] = 'color-6a' if device == 'frame'
                 render_opts[:dark_mode] = true if scenario[:dark_mode]
