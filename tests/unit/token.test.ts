@@ -40,4 +40,21 @@ describe("exchangeInstallCode", () => {
       exchangeInstallCode("abc123", "https://trmnl.com", mockFetch),
     ).rejects.toThrow(TokenExchangeError);
   });
+
+  it("throws TokenExchangeError (502) when the token endpoint times out", async () => {
+    const mockFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+      const err = new Error("The operation timed out");
+      err.name = "TimeoutError";
+      throw err;
+    }) as unknown as typeof fetch;
+
+    await expect(
+      exchangeInstallCode("abc123", "https://trmnl.com", mockFetch, 50),
+    ).rejects.toMatchObject({
+      name: "TokenExchangeError",
+      statusCode: 502,
+      message: "TRMNL token endpoint timed out",
+    });
+  });
 });

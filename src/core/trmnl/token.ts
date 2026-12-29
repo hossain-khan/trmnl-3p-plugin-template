@@ -21,6 +21,7 @@ export async function exchangeInstallCode(
   code: string,
   trmnlBaseUrl: string,
   fetchImpl: typeof fetch = fetch,
+  timeoutMs: number = 8000,
 ): Promise<string> {
   const trimmedCode = code.trim();
   if (!trimmedCode) {
@@ -30,14 +31,25 @@ export async function exchangeInstallCode(
   const endpoint = `${trmnlBaseUrl.replace(/\/+$/, "")}/oauth/token`;
   const body = new URLSearchParams({ code: trimmedCode }).toString();
 
-  const res = await fetchImpl(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      Accept: "application/json",
-    },
-    body,
-  });
+  let res: Response;
+  try {
+    res = await fetchImpl(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Accept: "application/json",
+      },
+      body,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (err) {
+    const isTimeout =
+      err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    throw new TokenExchangeError(
+      isTimeout ? "TRMNL token endpoint timed out" : "Failed to reach TRMNL token endpoint",
+      502,
+    );
+  }
 
   if (!res.ok) {
     throw new TokenExchangeError(
