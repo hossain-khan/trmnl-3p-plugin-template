@@ -462,6 +462,7 @@ describe("TRMNL Third Party plugin full lifecycle", () => {
     expect(settingsGetRes.status).toBe(200);
     expect(settingsGetRes.headers.get("cache-control")).toBe("no-store");
     const csp = settingsGetRes.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("form-action 'self' https://trmnl.com");
     const nonceMatch = /'nonce-([^']+)'/.exec(csp);
     expect(nonceMatch?.[1]).toBeTruthy();
     const settingsHtml = await settingsGetRes.text();
