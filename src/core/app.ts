@@ -24,7 +24,12 @@ import {
   type TrmnlUninstallWebhookBody,
   type UserPreferences,
 } from "./trmnl/types.js";
-import { renderDocsPage, renderErrorPage, renderSettingsPage } from "../ui/pages.js";
+import {
+  renderDocsPage,
+  renderErrorPage,
+  renderSettingsPage,
+  renderSupportPage,
+} from "../ui/pages.js";
 
 export interface AppDependencies {
   config: AppConfig;
@@ -126,6 +131,7 @@ export function createApp(deps: AppDependencies): Hono {
       plugin: config.pluginName,
       description: config.pluginDescription,
       docs: "/docs",
+      support: "/support",
       health: "/health",
     }),
   );
@@ -140,6 +146,19 @@ export function createApp(deps: AppDependencies): Hono {
       renderDocsPage({
         pluginName: config.pluginName,
         pluginDescription: config.pluginDescription,
+      }),
+    ),
+  );
+
+  /**
+   * Demo static Support & Troubleshooting page (rendered via hono/jsx).
+   */
+  app.get("/support", (c) =>
+    c.html(
+      renderSupportPage({
+        pluginName: config.pluginName,
+        pluginDescription: config.pluginDescription,
+        trmnlBaseUrl: config.trmnlBaseUrl,
       }),
     ),
   );

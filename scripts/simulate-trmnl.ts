@@ -17,7 +17,10 @@ async function main() {
   console.log(`GET /health -> ${healthRes.status}`, await healthRes.json());
 
   const docsRes = await fetch(`${base}/docs`);
-  console.log(`GET /docs   -> ${docsRes.status} (${(await docsRes.text()).length} bytes HTML)`);
+  console.log(`GET /docs    -> ${docsRes.status} (${(await docsRes.text()).length} bytes HTML)`);
+
+  const supportRes = await fetch(`${base}/support`);
+  console.log(`GET /support -> ${supportRes.status} (${(await supportRes.text()).length} bytes HTML)`);
 
   const formBody = new URLSearchParams({
     user_uuid: "00000000-0000-4000-8000-000000000000",
