@@ -1,5 +1,7 @@
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { csrf } from "hono/csrf";
+import { NONCE, secureHeaders } from "hono/secure-headers";
 import { defaultMetricFetcher, loadMetricsWithCache, type MetricFetcher } from "./data.js";
 import { buildMarkupResponse } from "./render.js";
 import type { PluginStore } from "./store.js";
@@ -50,10 +52,14 @@ function extractBearerToken(authHeader: string | undefined): string | null {
   return match?.[1]?.trim() || null;
 }
 
-function isSafeRedirectUrl(rawUrl: string): boolean {
+function isSafeRedirectUrl(rawUrl: string, trustedBaseUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
+    const trusted = new URL(trustedBaseUrl);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return false;
+    }
+    return parsed.origin === trusted.origin;
   } catch {
     return false;
   }
@@ -127,6 +133,37 @@ export function createApp(deps: AppDependencies): Hono {
 
   const app = new Hono();
 
+  app.use(
+    "*",
+    secureHeaders({
+      xFrameOptions: "DENY",
+      referrerPolicy: "no-referrer",
+      contentSecurityPolicy: {
+        defaultSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'", NONCE],
+        imgSrc: ["'self'", "data:"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+      },
+    }),
+  );
+
+  // Prevent browser/proxy caching of sensitive auth & settings routes
+  app.use("/manage", async (c, next) => {
+    await next();
+    c.header("Cache-Control", "no-store");
+  });
+  app.use("/settings", async (c, next) => {
+    await next();
+    c.header("Cache-Control", "no-store");
+  });
+
+  // CSRF defense-in-depth on cookie-authenticated browser form routes only
+  app.use("/settings", csrf());
+
   app.get("/", (c) =>
     c.html(
       renderHomePage({
@@ -174,7 +211,7 @@ export function createApp(deps: AppDependencies): Hono {
     const code = c.req.query("code") ?? "";
     const callbackUrl = c.req.query("installation_callback_url") ?? "";
 
-    if (!code || !callbackUrl || !isSafeRedirectUrl(callbackUrl)) {
+    if (!code || !callbackUrl || !isSafeRedirectUrl(callbackUrl, config.trmnlBaseUrl)) {
       return c.html(
         renderErrorPage({
           pluginName: config.pluginName,
@@ -255,6 +292,12 @@ export function createApp(deps: AppDependencies): Hono {
 
     const nowIso = new Date(nowMs()).toISOString();
     const existing = await store.getByToken(token);
+    if (!existing) {
+      return c.json({ error: "Unknown installation token" }, 401);
+    }
+    if (existing.userUuid && existing.userUuid !== user.uuid) {
+      return c.json({ error: "Token is already bound to a different installation" }, 409);
+    }
 
     const record: PluginInstallation = {
       accessToken: token,
@@ -414,6 +457,7 @@ export function createApp(deps: AppDependencies): Hono {
         trmnlBaseUrl: config.trmnlBaseUrl,
         installation,
         debug,
+        nonce: c.get("secureHeadersNonce"),
       }),
     );
   });
@@ -513,6 +557,7 @@ export function createApp(deps: AppDependencies): Hono {
         installation: updated,
         saved: true,
         debug,
+        nonce: c.get("secureHeadersNonce"),
       }),
     );
   });

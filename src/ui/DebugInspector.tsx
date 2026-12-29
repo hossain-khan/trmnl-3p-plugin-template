@@ -20,9 +20,11 @@ function maskToken(token: string): string {
 export function DebugInspector({
   installation,
   debug,
+  nonce,
 }: {
   installation: PluginInstallation;
   debug: SettingsDebugContext;
+  nonce?: string;
 }) {
   const maskedToken = maskToken(installation.accessToken);
   const safeInstallation = {
@@ -281,7 +283,7 @@ export function DebugInspector({
           </div>
         </div>
       </section>
-      <script>{raw(inlineScript)}</script>
+      <script nonce={nonce}>{raw(inlineScript)}</script>
     </>
   );
 }
