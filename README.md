@@ -12,7 +12,7 @@ A production-ready starter template for building **TRMNL Third Party (OAuth2) Pl
   - `GET /manage` & `/settings` — Verifies TRMNL's RS256 JWT against `https://trmnl.com/.well-known/jwks.json` (`sub`, `aud`, `exp`), sets a signed HttpOnly session cookie, redirects to a clean `/settings` URL, and returns to TRMNL with `?force_refresh=true`
   - `POST /markup` — Parses form-encoded `trmnl[...]` bracket params, applies per-user preferences & Workers KV caching, and returns all 4 required layouts (`markup`, `markup_half_horizontal`, `markup_half_vertical`, `markup_quadrant`) + `merge_variables`
   - `POST /webhook/uninstalled` — Idempotently deletes user data & cache entries
-  - `GET /docs` & `GET /support` — Hosted Knowledge Base / Setup Guide (required by TRMNL's Plugin Creation form) and demo Support page built with `hono/jsx`
+  - `GET /`, `GET /docs`, & `GET /support` — Public landing page, hosted Knowledge Base / Setup Guide (required by TRMNL's Plugin Creation form), and demo Support page built with `hono/jsx`
 - **3P-Unique Demo Features**:
   - Hosted per-user **Preferences UI** (custom title, personal focus/status note, metric unit suffix, details toggle, optional first-name greeting, and server-side cache TTL)
   - Collapsible **TRMNL 3P Flow & Live Data Inspector** on `/settings` showing Workers KV keys, PII-minimized profile data, live `merge_variables`, and the exact sanitized `POST /markup` headers + `trmnl[...]` payload from the last refresh (toggle off with `SHOW_DEBUG_INSPECTOR = "false"` before public launch)
@@ -102,7 +102,7 @@ trmnl-3p-plugin-template/
 │   │   └── trmnl/                    # types, bracket-form parser, token exchange, RS256 JWT, HMAC session
 │   ├── adapters/
 │   │   └── cloudflare/               # worker.ts + CloudflareKvStore (KVNamespace)
-│   ├── ui/                           # hono/jsx pages (/settings, /docs, /support, errors + Layout)
+│   ├── ui/                           # hono/jsx pages (/, /settings, /docs, /support, errors + Layout)
 │   └── views/                        # TRMNL Framework 3.4 Liquid views (shared + 4 layouts)
 ├── tests/
 │   ├── unit/                         # Form parser, token exchange, HMAC session, KV store tests

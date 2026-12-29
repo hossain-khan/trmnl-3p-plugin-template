@@ -254,12 +254,22 @@ describe("TRMNL Third Party plugin full lifecycle", () => {
     expect(res.status).toBe(403);
   });
 
-  it("serves /docs Knowledge Base, /support demo page, and /health", async () => {
+  it("serves / landing page, /docs Knowledge Base, /support demo page, and /health", async () => {
     const app = createApp({
       config: TEST_CONFIG,
       store: new MemoryPluginStore(),
     });
     expect((await app.request("/health")).status).toBe(200);
+
+    const homeRes = await app.request("/");
+    expect(homeRes.status).toBe(200);
+    expect(homeRes.headers.get("content-type")).toContain("text/html");
+    const homeHtml = await homeRes.text();
+    expect(homeHtml).toContain("<!doctype html>");
+    expect(homeHtml).toContain(TEST_CONFIG.pluginName);
+    expect(homeHtml).toContain("About This TRMNL Plugin");
+    expect(homeHtml).toContain('href="/docs"');
+    expect(homeHtml).toContain('href="/support"');
 
     const docsRes = await app.request("/docs");
     expect(docsRes.status).toBe(200);
