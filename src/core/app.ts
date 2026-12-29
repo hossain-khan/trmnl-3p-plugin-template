@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
+import { HTTPException } from "hono/http-exception";
 import { NONCE, secureHeaders } from "hono/secure-headers";
 import { defaultMetricFetcher, loadMetricsWithCache, type MetricFetcher } from "./data.js";
 import { buildMarkupResponse } from "./render.js";
@@ -63,6 +64,10 @@ function isSafeRedirectUrl(rawUrl: string, trustedBaseUrl: string): boolean {
   } catch {
     return false;
   }
+}
+
+function isApiPath(pathname: string): boolean {
+  return pathname.startsWith("/webhook/") || pathname === "/markup" || pathname === "/health";
 }
 
 function maskBearerHeader(header: string): string {
@@ -374,6 +379,18 @@ export function createApp(deps: AppDependencies): Hono {
       );
     }
 
+    if (!config.sessionSecret) {
+      return c.html(
+        renderErrorPage({
+          pluginName: config.pluginName,
+          title: "Server Misconfigured",
+          message: "Missing SESSION_SECRET configuration on the plugin server.",
+          trmnlBaseUrl: config.trmnlBaseUrl,
+        }),
+        500,
+      );
+    }
+
     const sessionToken = await createSessionToken(
       uuid,
       config.sessionSecret,
@@ -589,22 +606,26 @@ export function createApp(deps: AppDependencies): Hono {
     const parsed = parseMarkupRequest(rawBody);
 
     const lookupKey = installation.userUuid ?? installation.accessToken;
+    const metricsPromise = loadMetricsWithCache({
+      installation,
+      store,
+      fetcher,
+      nowMs: now,
+    });
+
     const [{ snapshot }] = await Promise.all([
-      loadMetricsWithCache({
-        installation,
-        store,
-        fetcher,
-        nowMs: now,
-      }),
-      store.setLastMarkup(lookupKey, {
-        receivedAt: nowIso,
-        method: c.req.method,
-        path: new URL(c.req.url).pathname,
-        headers: captureSafeHeaders(c.req.raw),
-        rawFormParams: captureRawFormParams(rawBody),
-        userUuid: parsed.user_uuid,
-        trmnl: parsed.trmnl ?? {},
-      }),
+      metricsPromise,
+      config.showDebugInspector
+        ? store.setLastMarkup(lookupKey, {
+            receivedAt: nowIso,
+            method: c.req.method,
+            path: new URL(c.req.url).pathname,
+            headers: captureSafeHeaders(c.req.raw),
+            rawFormParams: captureRawFormParams(rawBody),
+            userUuid: parsed.user_uuid,
+            trmnl: parsed.trmnl ?? {},
+          })
+        : Promise.resolve(),
     ]);
 
     const response = buildMarkupResponse({
@@ -643,6 +664,50 @@ export function createApp(deps: AppDependencies): Hono {
     }
 
     return c.json({ ok: true });
+  });
+
+  app.notFound((c) => {
+    const pathname = new URL(c.req.url).pathname;
+    if (isApiPath(pathname)) {
+      return c.json({ error: "Not Found" }, 404);
+    }
+    return c.html(
+      renderErrorPage({
+        pluginName: config.pluginName,
+        title: "Page Not Found",
+        message: "The page you requested does not exist on this plugin server.",
+        trmnlBaseUrl: config.trmnlBaseUrl,
+      }),
+      404,
+    );
+  });
+
+  app.onError((err, c) => {
+    if (err instanceof HTTPException) {
+      return err.getResponse();
+    }
+    const pathname = new URL(c.req.url).pathname;
+    console.error(
+      JSON.stringify({
+        level: "error",
+        method: c.req.method,
+        path: pathname,
+        error: err.name || "Error",
+        message: err.message || "Unexpected server error",
+      }),
+    );
+    if (isApiPath(pathname)) {
+      return c.json({ error: "Internal server error" }, 500);
+    }
+    return c.html(
+      renderErrorPage({
+        pluginName: config.pluginName,
+        title: "Something Went Wrong",
+        message: "An unexpected server error occurred. Please try again in a moment.",
+        trmnlBaseUrl: config.trmnlBaseUrl,
+      }),
+      500,
+    );
   });
 
   return app;

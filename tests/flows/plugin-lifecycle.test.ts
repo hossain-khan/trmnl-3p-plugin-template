@@ -496,4 +496,95 @@ describe("TRMNL Third Party plugin full lifecycle", () => {
     expect(sameOriginPost.status).toBe(200);
     expect((await store.getByUuid(uuid))?.preferences.customTitle).toBe("Safe Title");
   });
+
+  it("skips debug KV writes on /markup when showDebugInspector is false and degrades gracefully on fetcher errors", async () => {
+    const store = new MemoryPluginStore();
+    const setLastMarkupSpy = vi.spyOn(store, "setLastMarkup");
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const uuid = "resilience-uuid";
+
+    await store.saveByToken({
+      accessToken: "tok_resilient_1",
+      userUuid: uuid,
+      pluginSettingId: 99,
+      trmnlUserId: 1,
+      fullName: "Resilient User",
+      firstName: "Resilient",
+      lastName: "User",
+      emailReceived: false,
+      locale: "en",
+      timeZoneLabel: "UTC",
+      timeZoneIana: "UTC",
+      utcOffset: 0,
+      preferences: {
+        customTitle: "",
+        statusNote: "",
+        metricUnit: "",
+        cacheTtlMinutes: 5,
+        showDetails: true,
+        showGreeting: false,
+      },
+      installedAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      lastSeenAt: "2026-01-01T00:00:00.000Z",
+    });
+
+    const failingFetcher = vi.fn(async () => {
+      throw new Error("Upstream API down");
+    });
+
+    const app = createApp({
+      config: { ...TEST_CONFIG, showDebugInspector: false },
+      store,
+      fetcher: failingFetcher,
+    });
+
+    const res = await app.request("/markup", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer tok_resilient_1",
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({ user_uuid: uuid }).toString(),
+    });
+
+    expect(res.status).toBe(200);
+    expect(setLastMarkupSpy).not.toHaveBeenCalled();
+    expect(await store.getLastMarkup(uuid)).toBeNull();
+    const body = (await res.json()) as { merge_variables: { has_data: boolean; status_label: string } };
+    expect(body.merge_variables.has_data).toBe(false);
+    expect(body.merge_variables.status_label).toBe("Offline");
+
+    errSpy.mockRestore();
+  });
+
+  it("handles 404 and unexpected 500 errors cleanly for browser and API routes", async () => {
+    const store = new MemoryPluginStore();
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(store, "getByToken").mockRejectedValueOnce(new Error("KV outage"));
+
+    const app = createApp({
+      config: TEST_CONFIG,
+      store,
+    });
+
+    const html404 = await app.request("/nonexistent-page");
+    expect(html404.status).toBe(404);
+    expect(html404.headers.get("content-type")).toContain("text/html");
+    expect(await html404.text()).toContain("Page Not Found");
+
+    const api404 = await app.request("/webhook/unknown", { method: "POST" });
+    expect(api404.status).toBe(404);
+    expect(await api404.json()).toEqual({ error: "Not Found" });
+
+    const api500 = await app.request("/markup", {
+      method: "POST",
+      headers: { Authorization: "Bearer tok_any" },
+    });
+    expect(api500.status).toBe(500);
+    expect(await api500.json()).toEqual({ error: "Internal server error" });
+    expect(errSpy).toHaveBeenCalledTimes(1);
+
+    errSpy.mockRestore();
+  });
 });

@@ -6,3 +6,4 @@ SESSION_SECRET=replace-with-a-random-32-char-secret-for-dev-only
 # Enable unauthenticated local preview mode for `./bin/trmnlp serve` and `build`
 ALLOW_DEV_PREVIEW=true
 DEV_ACCESS_TOKEN=dev-local-token
+SHOW_DEBUG_INSPECTOR=true
