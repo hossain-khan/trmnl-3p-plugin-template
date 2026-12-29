@@ -138,6 +138,13 @@ export function createApp(deps: AppDependencies): Hono {
 
   const app = new Hono();
 
+  let trustedTrmnlOrigin: string | null = null;
+  try {
+    trustedTrmnlOrigin = new URL(config.trmnlBaseUrl).origin;
+  } catch {
+    trustedTrmnlOrigin = null;
+  }
+
   app.use(
     "*",
     secureHeaders({
@@ -150,7 +157,8 @@ export function createApp(deps: AppDependencies): Hono {
         imgSrc: ["'self'", "data:"],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
-        formAction: ["'self'"],
+        // Include TRMNL origin because Chromium/Safari enforce form-action on 302 redirects after POST /settings
+        formAction: trustedTrmnlOrigin ? ["'self'", trustedTrmnlOrigin] : ["'self'"],
         frameAncestors: ["'none'"],
       },
     }),
