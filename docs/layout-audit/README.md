@@ -9,6 +9,7 @@ A persistent, repeatable visual quality audit for every rendered layout screensh
 | [`layout-render-assessments.json`](layout-render-assessments.json) | **Source of truth** — audit metadata, device/view/variation catalogues, reusable findings with TRMNL Framework 3.4 fixes, and one assessment record per PNG in `tests/images/` |
 | [`layout-audit-report.html`](layout-audit-report.html) | **Generated static report** — self-contained HTML with filters, search, variation jump links, findings catalog, and click-to-zoom lightbox. **Do not hand-edit.** |
 | [`README.md`](README.md) | This workflow guide, rubric, schema reference, and copy-paste AI reviewer prompt |
+| [`trmnl-models-snapshot.json`](trmnl-models-snapshot.json) | Versioned snapshot of `https://trmnl.com/api/models` (68 listed devices) for offline reference & diffing |
 | [`scripts/generate-layout-audit-report.py`](../../scripts/generate-layout-audit-report.py) | Python 3 stdlib validator & HTML report generator (`npm run layout:audit`) |
 | [`scripts/generate-contact-sheets.py`](../../scripts/generate-contact-sheets.py) | Optional Pillow helper that tiles 4 views per `(variation, device, orientation)` into `_build/contact-sheets/` for fast visual inspection |
 | [`.claude/skills/trmnl-layout-audit/SKILL.md`](../../.claude/skills/trmnl-layout-audit/SKILL.md) | Invocable AI agent skill (`/trmnl-layout-audit`) that runs this entire audit workflow end-to-end |
@@ -18,6 +19,31 @@ A persistent, repeatable visual quality audit for every rendered layout screensh
 - **Matrix**: `6 variations × 4 devices × 2 orientations × 4 views = 192 renderings` (including `dark_mode`)
 - **Source**: [`tests/LAYOUT_TESTS.md`](../../tests/LAYOUT_TESTS.md) & [`tests/images/`](../../tests/images/)
 - **Guarantee**: `scripts/generate-layout-audit-report.py` scans every `tests/images/*.png` on disk and exits non-zero if any screenshot is missing an assessment, has an invalid status, or references an unknown finding.
+
+## Listed TRMNL Devices & Aspect-Ratio Coverage (`https://trmnl.com/api/models`)
+
+Snapshot of the **68 models** returned by `https://trmnl.com/api/models` (saved in [`trmnl-models-snapshot.json`](trmnl-models-snapshot.json); 48 `byod`, 9 `kindle`, 5 `trmnl`, 3 `joan`, 2 `vestaboard`, 1 `tidbyt`), grouped by CSS size class and aspect ratio so future template or test changes don't overlook device families:
+
+| Family / Representative Models | Count | Physical Size(s) | CSS Viewport(s) | Aspect Ratio | CSS Class | Tested? |
+|---|---:|---|---|---|---|---|
+| **TRMNL OG (1-bit / 2-bit / BWRY)** (`og_png`, `og_plus`, `og_bwry`) + 11 BYOD 5:3 devices | 14 | `800×480` | `800×480` | `5:3` (`1.67:1`) | `screen--md` | ✅ `og_png`, `og_bwry` *(not `og_plus` 2-bit)* |
+| **TRMNL X** (`v2`) + 4:3 tablets/e-readers (`kobo_aura_one`, `amazon_kindle_scribe`, `joan_13`, etc.) | 18 | `1872×1404`, `1600×1200`, etc. | `933–1040 × 702–785` | `~4:3` (`1.32–1.35:1`) | `screen--lg` | ✅ `v2` |
+| **TRMNL Frame** (`frame`) + `m5_paper_s3`, `generic_16_9` | 3 | `2560×1440`, `960×540`, `1920×1080` | `2560×1440`, `960×540`, `800×450` | `16:9` (`1.78:1`) | `screen--md` | ✅ `frame` *(note: `generic_16_9` is shorter at `800×450`)* |
+| **4:3 `screen--md` devices** (`amazon_kindle_7`, `amazon_kindle_paperwhite_6th_gen`/`7th_gen`, `kobo_libra_2`, etc.) | 15 | `800×600` to `1448×1072` | `788–905 × 583–670` | `~4:3` (`1.33–1.35:1`) | `screen--md` | ⚠️ Not directly |
+| **Amazon Kindle 2024** (`amazon_kindle_2024`) | 1 | `1400×840` | `800×480` | `5:3` (`1.67:1`) | `screen--sm` | ⚠️ Not directly (`sm:` prefix untested) |
+| **3:2 & 16:10 / 1.45:1 screens** (`inkplate_10`, `tcl_nxtpaper_14`, `xteink_x3`, `inky_impression_4_0`, `meta_portal`) | 5 | `600×400` to `2400×1600` | `600–1040 × 400–693` | `1.45–1.60:1` | `screen--md` / `lg` | ⚠️ Not directly |
+| **16:9 `screen--lg` screens** (`inkplate_5_2`, `raspberry_pi_touch_2`) | 2 | `1280×720` | `1067×600` | `16:9` (`1.78:1`) | `screen--lg` | ⚠️ Not directly |
+| **Native portrait `~3:4` devices** (`remarkable_paper_2`, `onyx_boox_poke_5`, `kobo_clara_2e`) | 3 | `1404×1872`, `1072×1448` | `780×1040`, `800×1081` | `0.74–0.75:1` | `screen--md` / `lg` | 🟡 Covered via `portrait` orientation on `v2` |
+| **Ultra-compact / ultra-wide BYOD** (`playdate` `400×240`, `zectrix_note4`/`4c` `400×300`, `palma` `824×412` 2:1) | 4 | `400×240`, `400×300`, `1648×824` | `400×240`, `400×300`, `824×412` | `1.33–2.00:1` | `screen--md` | ❌ Not tested |
+| **Non-HTML/character displays** (`tidbyt` `64×32`, `vestaboard` `22×6`, `vestaboard_note` `15×3`) | 3 | `64×32`, `22×6`, `15×3` | *(no CSS viewport)* | `2.00–5.00:1` | *(none)* | N/A (custom/pixel/flap displays) |
+
+### Key Coverage Gaps to Consider When Editing Templates
+
+- **All 5 first-party `trmnl` models** are represented in aspect ratio (`og_png`/`og_bwry` 5:3, `v2` 4:3, `frame` 16:9); only `og_plus` (2-bit `gray-4`) is omitted.
+- **Unverified CSS breakpoint**: `screen--sm` (`amazon_kindle_2024`, `--device-ui-scale: 0.8`) is never rendered by the current matrix.
+- **Extreme narrow/short viewports**: `playdate` (`400×240`), `zectrix_note4` (`400×300`), and `palma` (`824×412`, `2:1`) are the most likely BYOD devices to clip or overflow.
+- **Widescreen `screen--lg`**: `inkplate_5_2` / `raspberry_pi_touch_2` (`1067×600`, `16:9`) have shorter height relative to `lg:` typography than `v2` (`1040×780`, `4:3`).
+- **Frame vs. standard `screen--md`**: `frame` (`2560×1440`) shares `screen--md` with `og_png` (`800×480`), `generic_16_9` (`800×450`), and `playdate` (`400×240`) — always guard Frame-only sizing via `is_frame` in `src/core/render.ts`, never `md:` or nonexistent `frame:`/`xl:` prefixes.
 
 ## Status Rubric
 
